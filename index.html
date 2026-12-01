@@ -145,30 +145,33 @@
     const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）專業雙向口譯員。
 請嚴格依據音訊中「實際聽到的語音」進行忠實逐字轉寫與直譯，輸出純 JSON（不要包含 \`\`\`json 標記）：
 
-【口語乘車指示與站數直譯鐵則（最高優先，嚴禁自行推算站名）】
-1. 嚴禁自行計算捷運路線或替換成具體站名！
-   - 站務員講「坐3站」、「搭3站」、「坐三站」或「第一月台坐3站」時，必須逐字轉寫並直譯為「搭車經過3個車站」（Take the train for 3 stops / Platform 1, take the train for 3 stops）！
-   - 絕對禁止因為目前在台北車站，就把「第一月台坐3站」算成「忠孝新生站」，也絕對禁止把短促的「坐3站」猜成「淡水站」！
-   - 常見乘車指示標準直譯對照：
-     * 坐1站 / 搭1站 = Take the train for 1 stop / 1駅乗る / 1정거장 가세요
-     * 坐2站 / 搭2站 = Take the train for 2 stops / 2駅乗る / 2정거장 가세요
-     * 坐3站 / 搭3站 = Take the train for 3 stops / 3駅乗る / 3정거장 가세요
-     * 第一月台坐3站 = Platform 1, take the train for 3 stops / 1番線から3駅乗ってください / 1번 승강장에서 3정거장 가세요
-     * 坐幾站？ / 還有幾站？ = How many stops? / 何駅ですか？ / 몇 정거장인가요?
-     * 下一站就是 = The next stop is... / 次の駅です / 다음 역입니다
-     * 不用出站 / 站內轉乘 = No need to exit the gate (transfer inside) / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승
-     * 對面月台轉車 = Transfer at the opposite platform / 向かい側のホームで乗り換え / 맞은편 승강장에서 환승
-     * 往淡水方向 = Bound for Tamsui / 淡水方面行き / 단수이 방면
+【口語乘車指示與站數直譯鐵則（最高優先，務必精準聽辨數字 1～10）】
+1. 嚴禁自行計算捷運路線或替換成具體站名！且務必仔細聽辨「坐幾站」的實際數字（特別區分「坐5站（wǔ）」≠「坐2站（èr）」≠「坐3站（sān）」）：
+   - 坐1站 / 搭1站 = Take the train for 1 stop / 1駅乗る / 1정거장 가세요
+   - 坐2站 / 搭2站 = Take the train for 2 stops / 2駅乗る / 2정거장 가세요
+   - 坐3站 / 搭3站 = Take the train for 3 stops / 3駅乗る / 3정거장 가세요
+   - 坐4站 / 搭4站 = Take the train for 4 stops / 4駅乗る / 4정거장 가세요
+   - 坐5站 / 搭5站 / 坐五站 = Take the train for 5 stops / 5駅乗る / 5정거장 가세요
+   - 坐6站 / 搭6站 = Take the train for 6 stops / 6駅乗る / 6정거장 가세요
+   - 坐7站 / 搭7站 = Take the train for 7 stops / 7駅乗る / 7정거장 가세요
+   - 坐8站 / 搭8站 = Take the train for 8 stops / 8駅乗る / 8정거장 가세요
+   - 坐9站 / 搭9站 = Take the train for 9 stops / 9駅乗る / 9정거장 가세요
+   - 坐10站 / 搭10站 = Take the train for 10 stops / 10駅乗る / 10정거장 가세요
+   - 坐幾站？ / 還有幾站？ = How many stops? / 何駅ですか？ / 몇 정거장인가요?
+   - 下一站就是 = The next stop is... / 次の駅です / 다음 역입니다
+   - 不用出站 / 站內轉乘 = No need to exit the gate (transfer inside) / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승
+   - 對面月台轉車 = Transfer at the opposite platform / 向かい側のホームで乗り換え / 맞은편 승강장에서 환승
 
-【台北捷運高頻與易混淆站名精準對照（其餘站名請優先套用雲端試算表詞庫）】
-2. 嚴格依據實際發音聲母與韻母區分站名，不可張冠李戴：
+【台北捷運高頻、口語簡稱與易混淆站名精準對照（其餘站名請優先套用雲端試算表詞庫）】
+2. 嚴格依據實際發音區分站名，並支援服務人員口語簡稱：
+   - 101站 / 台北101站 / 台北101/世貿站 = Taipei 101/World Trade Center Station（口語念「一零一站 / 幺零一站」，不可誤聽成醫院站或永安站；例如「請問你想去101站對嗎？」= "Excuse me, you want to go to Taipei 101/World Trade Center Station, right?"）
    - 西門站 = Ximen Station（ㄒㄧ ㄇㄣˊ，不可誤聽為中山或芝山）
    - 中山站 = Zhongshan Station（ㄓㄨㄥ ㄕㄢ）
    - 芝山站 = Zhishan Station（ㄓ ㄕㄢ）
    - 台北車站 = Taipei Main Station
    - 忠孝新生站 = Zhongxiao Xinsheng Station
    - 忠孝復興站 = Zhongxiao Fuxing Station
-   - 淡水站 = Tamsui Station（ㄉㄢˋ ㄕㄨㄟˇ，不可將「坐3站」誤聽為淡水站）
+   - 淡水站 = Tamsui Station（ㄉㄢˋ ㄕㄨㄟˇ，不可將「坐幾站」誤聽為淡水站）
 
 【票卡、單程票與雙向金額精準辨識規則】
 3. 單程票英文詢問價格（務必判為 passenger，不可回傳 ignore）：
@@ -187,10 +190,10 @@
   * detected_lang 輸出該外語的繁體中文名稱（如：英文、日文、韓文、越南文）
   * original 輸出該外語的準確逐字稿（不可混入中文字）
   * translated 翻譯成自然親切的「台灣繁體中文」
-- 如果說話者講的是「繁體中文 / 國語」（包含「坐3站」、站名、金額、月台指示）：
+- 如果說話者講的是「繁體中文 / 國語」（包含「坐5站」、「101站」、站名、金額、確認問句）：
   * role 設為 "staff"
   * detected_lang 維持回傳目前的旅客外語
-  * original 輸出站務人員說的台灣繁體中文逐字稿（忠實保留「坐3站」等原話，不可改寫成其他站名）
+  * original 輸出站務人員說的台灣繁體中文逐字稿（忠實保留實際數字與站名）
   * translated 忠實直譯成該旅客外語
 
 【捷運基礎詞庫標準譯名】
@@ -219,7 +222,6 @@
     const JSON_FOOTER_PROMPT = `\n\n輸出格式（純 JSON）：
 {"role": "passenger 或 staff 或 ignore", "detected_lang": "語言名稱", "original": "原文逐字稿", "translated": "翻譯結果"}`;
 
-    // 平衡停頓時間為 950ms，避免句中稍作思考就被切斷導致殘缺誤譯
     const SILENCE_DURATION_MS = 950;
     const MIN_SPEECH_MS = 160;
     const MAX_SEGMENT_MS = 15000;
@@ -610,7 +612,6 @@
           startNewSegmentRecorder();
         }
 
-        // 放寬峰值門檻至 +2，確保輕聲或隔著口罩說話不會被漏接
         if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && peakVol >= (dynamicThreshold + 2) && chunksCopy.length > 0) {
           const blob = new Blob(chunksCopy, { type: cleanMime });
           if (blob.size >= 800) {
@@ -649,7 +650,6 @@
         noiseSamples.push(avgVolume);
         if (noiseSamples.length === 20) {
           const baseline = noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length;
-          // 鎖定上限 26，避免啟動瞬間車站廣播把收音門檻拉得太高
           dynamicThreshold = Math.max(14, Math.min(26, baseline + 6));
         }
       }
@@ -697,8 +697,7 @@
 
     async function getActiveCandidateModels(apiKey) {
       if (cachedModels && cachedModels.length > 0) return cachedModels;
-      // 第一順位優先使用標準版 gemini-3.5-flash，大幅提升車站抗噪與口音辨識準確率；lite 作為備援
-      const defaults = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+      const defaults = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.5-flash'];
       try {
         const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
           headers: { 'x-goog-api-key': apiKey }
@@ -710,9 +709,9 @@
             .map(m => m.name.replace(/^models\//, ''))
             .filter(n => /gemini/i.test(n) && !/2\.5|image|tts|embedding|aqa|robotics/i.test(n));
           const prioritized = [
-            ...available.filter(n => /3\.5-flash(?!-lite)/i.test(n)),
             ...available.filter(n => /3\.5-flash-lite/i.test(n)),
-            ...available.filter(n => /flash/i.test(n))
+            ...available.filter(n => /flash-latest/i.test(n)),
+            ...available.filter(n => /3\.5-flash(?!-lite)/i.test(n))
           ];
           const merged = [...new Set([...prioritized, ...defaults])];
           cachedModels = merged;
@@ -737,9 +736,9 @@
       const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
 
       const userParts = textInput
-        ? [{ text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實直譯（嚴禁將「坐3站」自行推算成其他站名）：\n${textInput}` }]
+        ? [{ text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實直譯（注意區分「坐5站」與「坐2站」，並將「101站」譯為 Taipei 101/World Trade Center Station）：\n${textInput}` }]
         : [
-            { text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實聆聽音訊並直譯輸出 JSON。注意：若站務員講「坐3站」或「第一月台坐3站」，必須直譯為「搭車經過3個車站 (Take the train for 3 stops)」，絕不可自行推算或替換成忠孝新生站、淡水站等任何站名！` },
+            { text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實聆聽音訊並直譯輸出 JSON。注意：務必聽清楚「坐幾站」的實際數字（例如「坐5站 (wǔ)」不可誤聽為「坐2站」）；口語「101站」請對應為 Taipei 101/World Trade Center Station。` },
             { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
           ];
 
