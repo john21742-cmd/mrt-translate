@@ -35,12 +35,18 @@
 
   <!-- 頂部狀態列 -->
   <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 shrink-0 z-40 backdrop-blur-md">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="text-red-500 text-lg"><i class="fa-solid fa-location-dot"></i></span>
-        <h1 id="station-title" class="font-bold text-base text-slate-100">台北捷運服務站</h1>
+    <div class="flex items-center justify-between gap-2">
+      <!-- 點擊原地直接修改車站名稱區 -->
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <span class="text-red-500 text-lg shrink-0"><i class="fa-solid fa-location-dot"></i></span>
+        <button id="station-title-btn" onclick="startInlineStationEdit()" title="點擊直接修改車站名稱" class="group flex items-center gap-1.5 text-left min-w-0 py-0.5 px-1.5 -ml-1.5 rounded-lg hover:bg-slate-800/80 active:bg-slate-800 transition-colors">
+          <h1 id="station-title" class="font-bold text-base text-slate-100 truncate">台北捷運服務站</h1>
+          <i class="fa-solid fa-pen text-[11px] text-slate-400 group-hover:text-sky-400 shrink-0"></i>
+        </button>
+        <input type="text" id="inline-station-input" placeholder="輸入車站名稱..." onblur="finishInlineStationEdit()" onkeydown="handleInlineStationKey(event)" class="hidden w-full max-w-[200px] bg-slate-950 border border-sky-500 rounded-lg px-2.5 py-1 text-sm font-bold text-slate-100 focus:outline-none">
       </div>
-      <div class="flex items-center gap-2">
+
+      <div class="flex items-center gap-2 shrink-0">
         <button onclick="toggleTextInput()" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-2.5 py-1.5 rounded-full border border-slate-700">
           <i class="fa-solid fa-keyboard"></i> 文字
         </button>
@@ -147,7 +153,7 @@
 
 【服務人員高頻禮貌用語與聲學防誤判規則（最高優先）】
 1. 嚴格區分「不客氣（bù kè qì）」與「不用出站（bù yòng chū zhàn）」：
-   - 只要聽到「不客氣 / 不會 / 別客氣」（三音節，尾音為「氣 qì」），**100% 必須判定為禮貌回應（role: "staff"）**，original 輸出「不客氣」，translated 譯為 You're welcome! / どういたしまして / 천만에요！**絕對禁止**把「不客氣」誤聽成「不用出站」！
+   - 只要聽到「不客氣 / 不會 / 別客氣」（三音節，尾音為「氣 qì」），100% 必須判定為禮貌回應（role: "staff"），original 輸出「不客氣」，translated 譯為 You're welcome! / どういたしまして / 천만에요！絕對禁止把「不客氣」誤聽成「不用出站」！
    - 常見服務台禮貌用語標準對照：
      * 不客氣 / 不會 = You're welcome! / どういたしまして / 천만에요
      * 謝謝 / 感謝您 = Thank you! / ありがとうございます / 감사합니다
@@ -259,6 +265,54 @@
     let dynamicGlossaryPrompt = '';
     let toastTimer = null;
 
+    // 點擊頂部標題原地編輯車站名稱
+    function startInlineStationEdit() {
+      const btn = document.getElementById('station-title-btn');
+      const input = document.getElementById('inline-station-input');
+      const currentName = localStorage.getItem('MRT_STATION') || document.getElementById('station-title').innerText || '台北捷運服務站';
+      if (!btn || !input) return;
+
+      btn.classList.add('hidden');
+      input.classList.remove('hidden');
+      input.value = currentName;
+      input.focus();
+      input.select();
+    }
+
+    function finishInlineStationEdit() {
+      const btn = document.getElementById('station-title-btn');
+      const input = document.getElementById('inline-station-input');
+      const titleEl = document.getElementById('station-title');
+      if (!btn || !input || !titleEl) return;
+
+      const newName = input.value.trim() || '台北捷運服務站';
+      const oldName = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
+
+      localStorage.setItem('MRT_STATION', newName);
+      titleEl.innerText = newName;
+
+      input.classList.add('hidden');
+      btn.classList.remove('hidden');
+
+      if (newName !== oldName) {
+        showToast(`✅ 已切換服務車站為「${newName}」`);
+      }
+    }
+
+    function handleInlineStationKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.target.blur();
+      } else if (e.key === 'Escape') {
+        const btn = document.getElementById('station-title-btn');
+        const input = document.getElementById('inline-station-input');
+        if (input && btn) {
+          input.classList.add('hidden');
+          btn.classList.remove('hidden');
+        }
+      }
+    }
+
     function scrollToBottom(smooth = true) {
       const chatBox = document.getElementById('chat-box');
       const chatList = document.getElementById('chat-list');
@@ -284,7 +338,7 @@
       textEl.innerText = msg;
       banner.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => banner.classList.add('hidden'), 5000);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 4000);
     }
 
     window.addEventListener('load', () => {
@@ -351,3 +405,551 @@
             row = [];
             field = '';
             i++;
+          } else if (c === '\n' || c === '\r') {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += c;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    async function fetchCsvWithFallback(targetUrl) {
+      try {
+        const res = await fetch(targetUrl, { cache: 'no-store' });
+        if (res.ok) {
+          const txt = await res.text();
+          if (txt && !txt.trim().startsWith('<!DOCTYPE') && !txt.trim().startsWith('<html')) {
+            return txt;
+          }
+        }
+      } catch (e) {}
+
+      const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+      const proxyRes = await fetch(proxyUrl, { cache: 'no-store' });
+      if (!proxyRes.ok) throw new Error(`HTTP ${proxyRes.status}`);
+      return await proxyRes.text();
+    }
+
+    async function syncGlossaryCSV(showNotice = false) {
+      const csvUrl = (localStorage.getItem('MRT_GLOSSARY_CSV_URL') || DEFAULT_GLOSSARY_CSV_URL).trim();
+      const detailEl = document.getElementById('csv-status-detail');
+      if (!csvUrl) {
+        dynamicGlossaryPrompt = '';
+        localStorage.removeItem('MRT_GLOSSARY_RULES');
+        localStorage.removeItem('MRT_GLOSSARY_COUNT');
+        updateGlossaryBadge(0);
+        if (detailEl) detailEl.innerText = '未設定試算表網址，目前使用內建詞庫';
+        if (showNotice) showToast('尚未設定試算表 CSV 網址');
+        return;
+      }
+
+      updateGlossaryBadge(0, true);
+      if (detailEl) detailEl.innerText = '正在從 Google 試算表同步詞庫...';
+
+      try {
+        const separator = csvUrl.includes('?') ? '&' : '?';
+        const fullUrl = `${csvUrl}${separator}_t=${Date.now()}`;
+        const csvText = await fetchCsvWithFallback(fullUrl);
+
+        if (csvText.trim().startsWith('<!DOCTYPE') || csvText.trim().startsWith('<html')) {
+          throw new Error('Google 回傳網頁而非 CSV，請確認試算表「發布到網路」格式已選為「逗號分隔 (.csv)」');
+        }
+
+        const rows = parseCSVRows(csvText);
+        if (rows.length <= 1) {
+          throw new Error(`試算表目前僅有標題列（共 ${rows.length} 列），請從第 2 列起填入詞彙`);
+        }
+
+        const rules = [];
+        for (let i = 1; i < rows.length; i++) {
+          const [zh, en, ja, ko, note] = rows[i];
+          if (!zh) continue;
+          const parts = [];
+          if (en) parts.push(`英文 ${en}`);
+          if (ja) parts.push(`日文 ${ja}`);
+          if (ko) parts.push(`韓文 ${ko}`);
+          let line = `- ${zh} = ${parts.join(' / ')}`;
+          if (note) line += `（備註：${note}）`;
+          rules.push(line);
+        }
+
+        if (rules.length > 0) {
+          dynamicGlossaryPrompt = `\n\n【雲端試算表自訂專屬詞庫（僅在實際聽到該詞彙時適用，不可無故猜測）】\n` + rules.join('\n');
+          localStorage.setItem('MRT_GLOSSARY_RULES', dynamicGlossaryPrompt);
+          localStorage.setItem('MRT_GLOSSARY_COUNT', String(rules.length));
+          updateGlossaryBadge(rules.length);
+          const okMsg = `✅ 雲端詞庫同步成功！共載入 ${rules.length} 筆專有名詞`;
+          if (detailEl) detailEl.innerText = okMsg;
+          if (showNotice) showToast(okMsg);
+        } else {
+          updateGlossaryBadge(0);
+          const emptyMsg = '試算表第 2 列起尚無有效的中文原詞資料';
+          if (detailEl) detailEl.innerText = emptyMsg;
+          if (showNotice) showToast(emptyMsg);
+        }
+      } catch (err) {
+        const fallbackCount = Number(localStorage.getItem('MRT_GLOSSARY_COUNT') || '0');
+        updateGlossaryBadge(fallbackCount);
+        const errMsg = '同步提示：' + err.message;
+        if (detailEl) detailEl.innerText = errMsg;
+        if (showNotice) showToast(errMsg);
+      }
+    }
+
+    function toggleTextInput() {
+      const box = document.getElementById('manual-input-box');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('manual-text').focus();
+      }
+      scrollToBottom(false);
+    }
+
+    function sendManualText() {
+      const input = document.getElementById('manual-text');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!localStorage.getItem('GEMINI_DIRECT_KEY')) {
+        toggleSetupMask();
+        return;
+      }
+      input.value = '';
+      processDirectGemini({ textInput: val });
+    }
+
+    function toggleSetupMask() {
+      const overlay = document.getElementById('settings-overlay');
+      if (overlay.classList.contains('hidden')) {
+        document.getElementById('input-station').value = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
+        document.getElementById('input-apikey').value = localStorage.getItem('GEMINI_DIRECT_KEY') || '';
+        document.getElementById('input-csvurl').value = localStorage.getItem('MRT_GLOSSARY_CSV_URL') || DEFAULT_GLOSSARY_CSV_URL;
+        overlay.classList.remove('hidden');
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    async function saveSettings() {
+      const station = document.getElementById('input-station').value.trim() || '台北捷運服務站';
+      const apiKey = document.getElementById('input-apikey').value.trim();
+      const csvUrl = document.getElementById('input-csvurl').value.trim();
+      if (!apiKey) return showToast('請貼入 Google AI Studio API Key！');
+
+      localStorage.setItem('MRT_STATION', station);
+      localStorage.setItem('GEMINI_DIRECT_KEY', apiKey);
+      if (csvUrl && csvUrl !== DEFAULT_GLOSSARY_CSV_URL) {
+        localStorage.setItem('MRT_GLOSSARY_CSV_URL', csvUrl);
+      } else {
+        localStorage.removeItem('MRT_GLOSSARY_CSV_URL');
+      }
+      cachedModels = null;
+      document.getElementById('station-title').innerText = station;
+      document.getElementById('settings-overlay').classList.add('hidden');
+
+      await syncGlossaryCSV(true);
+    }
+
+    async function toggleContinuousMode() {
+      if (!localStorage.getItem('GEMINI_DIRECT_KEY')) {
+        toggleSetupMask();
+        return;
+      }
+
+      if (isContinuousActive) {
+        stopContinuousMode();
+      } else {
+        await startContinuousMode();
+      }
+    }
+
+    async function startContinuousMode() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        activeStream = stream;
+
+        if (typeof MediaRecorder.isTypeSupported === 'function') {
+          if (MediaRecorder.isTypeSupported('audio/mp4')) {
+            detectedMimeType = 'audio/mp4';
+          } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+            detectedMimeType = 'audio/webm;codecs=opus';
+          } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+            detectedMimeType = 'audio/webm';
+          }
+        }
+
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === 'suspended') {
+          await audioContext.resume();
+        }
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        noiseSamples = [];
+        dynamicThreshold = 15;
+        isContinuousActive = true;
+
+        document.getElementById('mic-btn').className = 'relative bg-red-600 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 pulse-effect';
+        document.getElementById('mic-icon').className = 'fa-solid fa-stop text-2xl text-white';
+        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
+
+        startNewSegmentRecorder();
+        monitorVoiceActivity();
+      } catch (err) {
+        stopContinuousMode();
+        showToast('無法啟動麥克風：' + err.message + '（請用 Safari 或 Chrome 開啟）');
+      }
+    }
+
+    function stopContinuousMode() {
+      isContinuousActive = false;
+      if (vadRafId) {
+        cancelAnimationFrame(vadRafId);
+        vadRafId = null;
+      }
+
+      if (currentRecorder && isSegmentRecording) {
+        try { currentRecorder.stop(); } catch (e) {}
+      }
+      isSegmentRecording = false;
+      currentRecorder = null;
+
+      if (audioContext) {
+        try { audioContext.close(); } catch (e) {}
+        audioContext = null;
+      }
+
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+
+      updateVolumeBars(0);
+      document.getElementById('mic-btn').className = 'relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40';
+      document.getElementById('mic-icon').className = 'fa-solid fa-microphone text-2xl text-white';
+      document.getElementById('status-hint').innerText = '點擊麥克風啟動連續雙向翻譯';
+    }
+
+    function startNewSegmentRecorder() {
+      if (!isContinuousActive || !activeStream) return;
+
+      segmentChunks = [];
+      hasDetectedSpeech = false;
+      speechStartTime = 0;
+      lastVoiceTime = 0;
+      peakVolumeInSegment = 0;
+
+      const rec = detectedMimeType
+        ? new MediaRecorder(activeStream, { mimeType: detectedMimeType })
+        : new MediaRecorder(activeStream);
+      const cleanMime = ((rec.mimeType || detectedMimeType || 'audio/mp4').split(';')[0]).trim();
+
+      rec.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          segmentChunks.push(e.data);
+        }
+      };
+
+      rec.onstop = () => {
+        const hadSpeech = hasDetectedSpeech;
+        const spokeDuration = lastVoiceTime - speechStartTime;
+        const peakVol = peakVolumeInSegment;
+        const chunksCopy = [...segmentChunks];
+
+        if (isContinuousActive) {
+          startNewSegmentRecorder();
+        }
+
+        if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && peakVol >= (dynamicThreshold + 2) && chunksCopy.length > 0) {
+          const blob = new Blob(chunksCopy, { type: cleanMime });
+          if (blob.size >= 800) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const resultStr = String(reader.result || '');
+              const base64Audio = resultStr.includes(',') ? resultStr.split(',')[1] : '';
+              if (base64Audio && base64Audio.length > 100) {
+                processDirectGemini({ base64Audio, mimeType: cleanMime });
+              }
+            };
+            reader.readAsDataURL(blob);
+          }
+        }
+      };
+
+      currentRecorder = rec;
+      isSegmentRecording = true;
+      rec.start();
+    }
+
+    function monitorVoiceActivity() {
+      if (!isContinuousActive || !analyser) return;
+
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(dataArray);
+
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        sum += dataArray[i];
+      }
+      const avgVolume = sum / dataArray.length;
+      updateVolumeBars(avgVolume);
+
+      if (!hasDetectedSpeech && noiseSamples.length < 20) {
+        noiseSamples.push(avgVolume);
+        if (noiseSamples.length === 20) {
+          const baseline = noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length;
+          dynamicThreshold = Math.max(14, Math.min(26, baseline + 6));
+        }
+      }
+
+      const now = Date.now();
+
+      if (avgVolume > dynamicThreshold) {
+        if (!hasDetectedSpeech) {
+          hasDetectedSpeech = true;
+          speechStartTime = now;
+          document.getElementById('status-hint').innerText = '🎙️ 偵測到說話中...';
+        }
+        if (avgVolume > peakVolumeInSegment) {
+          peakVolumeInSegment = avgVolume;
+        }
+        lastVoiceTime = now;
+      }
+
+      if (hasDetectedSpeech && isSegmentRecording && currentRecorder) {
+        const silenceElapsed = now - lastVoiceTime;
+        const totalElapsed = now - speechStartTime;
+
+        if (silenceElapsed >= SILENCE_DURATION_MS || totalElapsed >= MAX_SEGMENT_MS) {
+          isSegmentRecording = false;
+          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
+          try {
+            currentRecorder.stop();
+          } catch (e) {}
+        }
+      }
+
+      vadRafId = requestAnimationFrame(monitorVoiceActivity);
+    }
+
+    function updateVolumeBars(vol) {
+      const b1 = document.getElementById('bar-1');
+      const b2 = document.getElementById('bar-2');
+      const b3 = document.getElementById('bar-3');
+      if (!b1) return;
+
+      b1.className = vol > (dynamicThreshold * 0.6) ? 'w-1.5 h-3 bg-emerald-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+      b2.className = vol > dynamicThreshold ? 'w-1.5 h-5 bg-amber-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+      b3.className = vol > (dynamicThreshold + 12) ? 'w-1.5 h-6 bg-red-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+    }
+
+    async function getActiveCandidateModels(apiKey) {
+      if (cachedModels && cachedModels.length > 0) return cachedModels;
+      const defaults = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.5-flash'];
+      try {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+          headers: { 'x-goog-api-key': apiKey }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const available = (data.models || [])
+            .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
+            .map(m => m.name.replace(/^models\//, ''))
+            .filter(n => /gemini/i.test(n) && !/2\.5|image|tts|embedding|aqa|robotics/i.test(n));
+          const prioritized = [
+            ...available.filter(n => /3\.5-flash-lite/i.test(n)),
+            ...available.filter(n => /flash-latest/i.test(n)),
+            ...available.filter(n => /3\.5-flash(?!-lite)/i.test(n))
+          ];
+          const merged = [...new Set([...prioritized, ...defaults])];
+          cachedModels = merged;
+          return cachedModels;
+        }
+      } catch (e) {}
+      cachedModels = defaults;
+      return defaults;
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function processDirectGemini({ base64Audio, mimeType, textInput }) {
+      const apiKey = localStorage.getItem('GEMINI_DIRECT_KEY').trim();
+      const currentStation = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
+      const emptyHint = document.getElementById('empty-hint');
+      if (emptyHint) emptyHint.remove();
+
+      const msgId = 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      appendCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '正在翻譯...', '處理中');
+
+      const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
+
+      const userParts = textInput
+        ? [{ text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實直譯：\n${textInput}` }]
+        : [
+            { text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實聆聽音訊並直譯輸出 JSON。注意：「不客氣」是禮貌回應 (You're welcome)，絕不可誤聽成「不用出站」；務必聽清楚「坐幾站」的實際數字（如「坐5站」不可誤聽為「坐2站」）。` },
+            { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
+          ];
+
+      const candidateModels = await getActiveCandidateModels(apiKey);
+      let parsed = null;
+      let lastErrMsg = '';
+      let lastStatusCode = 0;
+
+      for (let round = 1; round <= 2; round++) {
+        for (const model of candidateModels.slice(0, 4)) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+            const genConfig = {
+              temperature: 0.0,
+              responseMimeType: 'application/json'
+            };
+            if (/3\.5/.test(model)) {
+              genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+            } else if (/2\.5/.test(model)) {
+              genConfig.thinkingConfig = { thinkingBudget: 0 };
+            }
+
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: fullPrompt }] },
+                contents: [{ role: 'user', parts: userParts }],
+                generationConfig: genConfig
+              })
+            });
+
+            const data = await res.json();
+            if (res.ok && data.candidates && data.candidates[0]) {
+              const raw = data.candidates[0].content.parts[0].text.trim();
+              parsed = JSON.parse(raw);
+              break;
+            } else {
+              lastStatusCode = res.status;
+              lastErrMsg = data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`;
+              if (res.status === 503 || res.status === 429) {
+                updateCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '雲端尖峰忙碌，自動重試中...', '重試中');
+                await sleep(500);
+              }
+            }
+          } catch (err) {
+            lastErrMsg = err.message;
+          }
+        }
+        if (parsed) break;
+        if (lastStatusCode === 503 || lastStatusCode === 429) {
+          await sleep(1000);
+        } else {
+          break;
+        }
+      }
+
+      if (!parsed) {
+        if (lastStatusCode === 503 || lastStatusCode === 429) {
+          const el = document.getElementById(msgId);
+          if (el) el.remove();
+          showToast('⏳ Google 雲端尖峰繁忙，請再說一次即可');
+          scrollToBottom(true);
+        } else {
+          updateCard(msgId, 'error', textInput || '語音處理失敗', `失敗原因：${lastErrMsg}`, '錯誤');
+        }
+        return;
+      }
+
+      if (parsed.role === 'ignore' || !parsed.translated || !parsed.original) {
+        const el = document.getElementById(msgId);
+        if (el) el.remove();
+        scrollToBottom(true);
+        return;
+      }
+
+      if (parsed.role === 'passenger' && parsed.detected_lang) {
+        lastPassengerLang = parsed.detected_lang;
+        document.getElementById('detected-lang-label').innerText = lastPassengerLang;
+      }
+
+      updateCard(
+        msgId,
+        parsed.role,
+        parsed.original || textInput || '',
+        parsed.translated,
+        parsed.role === 'passenger' ? parsed.detected_lang : `回覆 ${lastPassengerLang}`
+      );
+    }
+
+    function appendCard(id, role, original, translated, badgeText) {
+      const chatList = document.getElementById('chat-list');
+      const wrap = document.createElement('div');
+      wrap.id = id;
+      chatList.appendChild(wrap);
+      updateCard(id, role, original, translated, badgeText);
+      scrollToBottom(true);
+    }
+
+    function updateCard(id, role, original, translated, badgeText) {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+
+      const isPassenger = role === 'passenger';
+      const isError = role === 'error';
+      wrap.className = `flex flex-col ${isPassenger ? 'items-start' : 'items-end'} w-full space-y-1`;
+
+      wrap.innerHTML = `
+        <div class="text-[11px] text-slate-400 px-1 flex items-center gap-1.5">
+          ${isPassenger
+            ? `<span class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>旅客</span>`
+            : `<span class="bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>捷運服務</span>`
+          }
+        </div>
+        <div class="max-w-[92%] rounded-2xl px-4 py-3 shadow-md ${
+          isError
+            ? 'bg-red-950/80 border border-red-700 text-red-200'
+            : isPassenger
+              ? 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/60'
+              : 'bg-sky-800/90 text-white rounded-tr-none border border-sky-600/50'
+        }">
+          <div class="text-xs opacity-75 mb-1.5">${escapeHtml(original)}</div>
+          <div class="text-xl font-bold leading-snug ${isPassenger ? 'text-sky-300' : 'text-amber-200'}">
+            ${escapeHtml(translated)}
+          </div>
+        </div>
+      `;
+
+      scrollToBottom(true);
+    }
+
+    function clearChat() {
+      document.getElementById('chat-list').innerHTML = `
+        <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
+          <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
+          <p class="font-medium text-slate-300 text-sm">對話已清除</p>
+          <p class="text-xs text-slate-500">啟動麥克風後即可連續雙向翻譯，最新翻譯永遠停留在最下方</p>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
