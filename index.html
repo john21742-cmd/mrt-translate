@@ -36,10 +36,9 @@
   <!-- 頂部狀態列 -->
   <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 shrink-0 z-40 backdrop-blur-md">
     <div class="flex items-center justify-between gap-2">
-      <!-- 點擊原地直接修改車站名稱區 -->
       <div class="flex items-center gap-2 min-w-0 flex-1">
         <span class="text-red-500 text-lg shrink-0"><i class="fa-solid fa-location-dot"></i></span>
-        <button id="station-title-btn" onclick="startInlineStationEdit()" title="點擊直接修改車站名稱" class="group flex items-center gap-1.5 text-left min-w-0 py-0.5 px-1.5 -ml-1.5 rounded-lg hover:bg-slate-800/80 active:bg-slate-800 transition-colors">
+        <button id="station-title-btn" type="button" onclick="startInlineStationEdit()" title="點擊直接修改車站名稱" class="group flex items-center gap-1.5 text-left min-w-0 py-0.5 px-1.5 -ml-1.5 rounded-lg hover:bg-slate-800/80 active:bg-slate-800 transition-colors">
           <h1 id="station-title" class="font-bold text-base text-slate-100 truncate">台北捷運服務站</h1>
           <i class="fa-solid fa-pen text-[11px] text-slate-400 group-hover:text-sky-400 shrink-0"></i>
         </button>
@@ -47,10 +46,10 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button onclick="toggleTextInput()" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-2.5 py-1.5 rounded-full border border-slate-700">
+        <button type="button" onclick="toggleTextInput()" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-2.5 py-1.5 rounded-full border border-slate-700">
           <i class="fa-solid fa-keyboard"></i> 文字
         </button>
-        <button onclick="clearChat()" class="text-xs bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 px-2.5 py-1.5 rounded-full transition-all">
+        <button type="button" onclick="clearChat()" class="text-xs bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 px-2.5 py-1.5 rounded-full transition-all">
           清除
         </button>
       </div>
@@ -61,8 +60,8 @@
         <span class="text-slate-400 shrink-0">旅客語系：</span>
         <span id="detected-lang-label" class="text-amber-400 font-bold truncate">自動偵測 (預設英文)</span>
       </div>
-      <button onclick="syncGlossaryCSV(true)" id="glossary-badge" title="點擊立即同步雲端詞庫" class="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2.5 py-1.5 rounded-lg shrink-0 active:scale-95 transition-all">
-        <i class="fa-solid fa-book"></i> 同步中...
+      <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" title="點擊立即同步雲端詞庫" class="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2.5 py-1.5 rounded-lg shrink-0 active:scale-95 transition-all">
+        <i class="fa-solid fa-book"></i> 內建詞庫
       </button>
     </div>
   </header>
@@ -70,7 +69,7 @@
   <!-- 頂部訊息橫幅 -->
   <div id="toast-banner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-800 border border-sky-500/60 text-slate-100 text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-2">
     <span id="toast-text" class="leading-relaxed"></span>
-    <button onclick="document.getElementById('toast-banner').classList.add('hidden')" class="text-slate-400 hover:text-white shrink-0 px-1">✕</button>
+    <button type="button" onclick="document.getElementById('toast-banner').classList.add('hidden')" class="text-slate-400 hover:text-white shrink-0 px-1">✕</button>
   </div>
 
   <!-- 設定遮罩 -->
@@ -94,13 +93,13 @@
         <div>
           <label class="block text-xs font-bold text-slate-400 mb-1">3. Google 試算表詞庫 CSV 網址（已預設綁定）</label>
           <input type="url" id="input-csvurl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-sky-500 text-slate-100">
-          <p id="csv-status-detail" class="text-[11px] text-emerald-400 mt-1.5">準備同步試算表...</p>
+          <p id="csv-status-detail" class="text-[11px] text-emerald-400 mt-1.5">就緒</p>
         </div>
       </div>
       
       <div class="flex gap-3">
-        <button onclick="toggleSetupMask()" class="w-1/3 bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl font-bold text-sm">取消</button>
-        <button onclick="saveSettings()" class="w-2/3 bg-sky-600 hover:bg-sky-500 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-sky-900/30">儲存並同步詞庫</button>
+        <button type="button" onclick="toggleSetupMask()" class="w-1/3 bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl font-bold text-sm">取消</button>
+        <button type="button" onclick="saveSettings()" class="w-2/3 bg-sky-600 hover:bg-sky-500 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-sky-900/30">儲存並同步詞庫</button>
       </div>
     </div>
   </div>
@@ -121,16 +120,16 @@
     <div id="manual-input-box" class="max-w-md mx-auto mb-3 hidden">
       <div class="flex gap-2">
         <input type="text" id="manual-text" placeholder="輸入中文或外語直接翻譯..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
-        <button onclick="sendManualText()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-bold text-white shrink-0">翻譯</button>
+        <button type="button" onclick="sendManualText()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-bold text-white shrink-0">翻譯</button>
       </div>
     </div>
 
     <div class="max-w-md mx-auto flex items-center justify-center relative">
-      <button onclick="toggleSetupMask()" title="設定車站、金鑰與雲端詞庫" class="absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-11 h-11 rounded-full flex items-center justify-center border border-slate-700/60">
+      <button type="button" onclick="toggleSetupMask()" title="設定車站、金鑰與雲端詞庫" class="absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-11 h-11 rounded-full flex items-center justify-center border border-slate-700/60">
         <i class="fa-solid fa-cog"></i>
       </button>
 
-      <button id="mic-btn" onclick="toggleContinuousMode()" class="relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40">
+      <button type="button" id="mic-btn" onclick="toggleContinuousMode()" class="relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40">
         <i id="mic-icon" class="fa-solid fa-microphone text-2xl text-white"></i>
       </button>
 
@@ -152,12 +151,12 @@
 請嚴格依據音訊中「實際聽到的語音」進行忠實逐字轉寫與直譯，輸出純 JSON（不要包含 \`\`\`json 標記）：
 
 【防腦補、防殘缺句猜測與單句獨立翻譯鐵則（最高優先）】
-1. **嚴禁對未講完的殘缺問路句腦補任何站名（特別禁止自動補上 101 站）！**
-   - 如果音訊裡只有 `"How to get to"`、`"How do I get to"`、`"Where is"`、`"I want to go to"` 等開頭，**後面沒有清楚說出任何目的地或站名**，必須直接將 `role` 設為 `"ignore"`（靜默忽略）！
-   - **絕對禁止**在沒有聽到 `"101"` 的情況下，把孤立的 `"How to get to"` 自動猜測或補全成「請問如何前往101站」或 `Taipei 101 Station`！
-2. **單句獨立直譯，嚴禁自行附加未說出口的問候語！**
-   - 說話者只講「不客氣」時，`original` 只能輸出「不客氣」，`translated` 只能輸出 `"You're welcome!"`（日文 `"どういたしまして"` / 韓文 `"천만에요"`），**絕對禁止**在前面或後面自行多加 `"Good afternoon!"`（午安）或任何多餘句子！
-   - 只有當音訊裡**確實清楚聽到「午安」**時，才單獨輸出 `original: "午安"`、`translated: "Good afternoon!"`（嚴禁把「午安」誤聽成金額「五萬」）。
+1. 嚴禁對未講完的殘缺問路句腦補任何站名（特別禁止自動補上 101 站）：
+   - 如果音訊裡只有 "How to get to"、"How do I get to"、"Where is"、"I want to go to" 等開頭，後面沒有清楚說出任何目的地或站名，必須直接將 role 設為 "ignore"（靜默忽略）。
+   - 絕對禁止在沒有聽到 "101" 的情況下，把孤立的 "How to get to" 自動猜測或補全成「請問如何前往101站」或 Taipei 101 Station。
+2. 單句獨立直譯，嚴禁自行附加未說出口的問候語：
+   - 說話者只講「不客氣」時，original 只能輸出「不客氣」，translated 只能輸出 "You're welcome!"（日文 "どういたしまして" / 韓文 "천만에요"），絕對禁止在前面或後面自行多加 "Good afternoon!"（午安）或任何多餘句子。
+   - 只有當音訊裡確實清楚聽到「午安」時，才單獨輸出 original: "午安"、translated: "Good afternoon!"（嚴禁把「午安」誤聽成金額「五萬」）。
 
 【服務人員高頻問候與禮貌用語獨立對照（僅翻譯實際聽到的那一小句，不可合併多句）】
 3. 各自獨立對應：
@@ -207,7 +206,7 @@
    - 旅客用英文念出金額（如 "One thousand dollars" / "One thousand NTD" / "One thousand"），role 設為 "passenger"，translated 譯為「1,000元（一千元）」。
    - 站務員用中文念出台幣金額（如「一千元 / 1000元」、「一百元 / 100元」），role 設為 "staff"，translated 譯為外語金額（如 "1,000 NTD (One thousand dollars)"）。
 9. 嚴格區分「樓梯（stairs）」、「電扶梯（escalator）」與「電梯（elevator）」：講「下樓梯／走樓梯」必須譯為 go down the stairs / take the stairs，不可替換成電扶梯（escalator）。
-10. 只有當音訊完全沒有清晰人聲（純風聲、背景雜音、或只有未講完目的地的 `"How to get to"` 殘缺片段）時，才將 role 設為 "ignore"。
+10. 只有當音訊完全沒有清晰人聲（純風聲、背景雜音、或只有未講完目的地的 "How to get to" 殘缺片段）時，才將 role 設為 "ignore"。
 
 【語言判斷與翻譯規則】
 - 如果說話者講的是「任何外語（英文、日文、韓文、越南文、印尼文、泰文、粵語、西班牙文、法文等）」：
@@ -247,7 +246,6 @@
     const JSON_FOOTER_PROMPT = `\n\n輸出格式（純 JSON）：
 {"role": "passenger 或 staff 或 ignore", "detected_lang": "語言名稱", "original": "原文逐字稿", "translated": "翻譯結果"}`;
 
-    // 停頓等待時間設為 1100ms，讓講 "How to get to..." 的旅客有充足時間把後半段的站名講完整，不會被提早腰斬
     const SILENCE_DURATION_MS = 1100;
     const MIN_SPEECH_MS = 180;
     const MAX_SEGMENT_MS = 15000;
@@ -275,10 +273,20 @@
     let dynamicGlossaryPrompt = '';
     let toastTimer = null;
 
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+    function safeRemoveStorage(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
     function startInlineStationEdit() {
       const btn = document.getElementById('station-title-btn');
       const input = document.getElementById('inline-station-input');
-      const currentName = localStorage.getItem('MRT_STATION') || document.getElementById('station-title').innerText || '台北捷運服務站';
+      const currentName = safeGetStorage('MRT_STATION') || document.getElementById('station-title').innerText || '台北捷運服務站';
       if (!btn || !input) return;
 
       btn.classList.add('hidden');
@@ -295,9 +303,9 @@
       if (!btn || !input || !titleEl) return;
 
       const newName = input.value.trim() || '台北捷運服務站';
-      const oldName = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
+      const oldName = safeGetStorage('MRT_STATION') || '台北捷運服務站';
 
-      localStorage.setItem('MRT_STATION', newName);
+      safeSetStorage('MRT_STATION', newName);
       titleEl.innerText = newName;
 
       input.classList.add('hidden');
@@ -347,26 +355,36 @@
       textEl.innerText = msg;
       banner.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => banner.classList.add('hidden'), 4000);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 4500);
     }
 
-    window.addEventListener('load', () => {
-      const station = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
-      const apiKey = localStorage.getItem('GEMINI_DIRECT_KEY') || '';
+    function initApp() {
+      const station = safeGetStorage('MRT_STATION') || '台北捷運服務站';
+      const apiKey = safeGetStorage('GEMINI_DIRECT_KEY') || '';
       document.getElementById('station-title').innerText = station;
 
-      const cachedRules = localStorage.getItem('MRT_GLOSSARY_RULES') || '';
-      const cachedCount = localStorage.getItem('MRT_GLOSSARY_COUNT') || '0';
+      const cachedRules = safeGetStorage('MRT_GLOSSARY_RULES') || '';
+      const cachedCount = safeGetStorage('MRT_GLOSSARY_COUNT') || '0';
       if (cachedRules && Number(cachedCount) > 0) {
         dynamicGlossaryPrompt = cachedRules;
         updateGlossaryBadge(Number(cachedCount));
       }
-      syncGlossaryCSV(false);
 
       if (!apiKey) {
         document.getElementById('settings-overlay').classList.remove('hidden');
+        document.getElementById('status-hint').innerText = '⚠️ 請先輸入 API Key 後開始使用';
+      } else {
+        document.getElementById('status-hint').innerText = '✅ 系統就緒，點擊麥克風啟動連續翻譯';
       }
-    });
+
+      syncGlossaryCSV(false);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
 
     function updateGlossaryBadge(count, isSyncing = false) {
       const badge = document.getElementById('glossary-badge');
@@ -431,9 +449,19 @@
       return rows;
     }
 
+    async function fetchWithTimeout(url, ms = 4000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      try {
+        return await fetch(url, { cache: 'no-store', signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function fetchCsvWithFallback(targetUrl) {
       try {
-        const res = await fetch(targetUrl, { cache: 'no-store' });
+        const res = await fetchWithTimeout(targetUrl, 3500);
         if (res.ok) {
           const txt = await res.text();
           if (txt && !txt.trim().startsWith('<!DOCTYPE') && !txt.trim().startsWith('<html')) {
@@ -443,18 +471,18 @@
       } catch (e) {}
 
       const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
-      const proxyRes = await fetch(proxyUrl, { cache: 'no-store' });
+      const proxyRes = await fetchWithTimeout(proxyUrl, 4500);
       if (!proxyRes.ok) throw new Error(`HTTP ${proxyRes.status}`);
       return await proxyRes.text();
     }
 
     async function syncGlossaryCSV(showNotice = false) {
-      const csvUrl = (localStorage.getItem('MRT_GLOSSARY_CSV_URL') || DEFAULT_GLOSSARY_CSV_URL).trim();
+      const csvUrl = (safeGetStorage('MRT_GLOSSARY_CSV_URL') || DEFAULT_GLOSSARY_CSV_URL).trim();
       const detailEl = document.getElementById('csv-status-detail');
       if (!csvUrl) {
         dynamicGlossaryPrompt = '';
-        localStorage.removeItem('MRT_GLOSSARY_RULES');
-        localStorage.removeItem('MRT_GLOSSARY_COUNT');
+        safeRemoveStorage('MRT_GLOSSARY_RULES');
+        safeRemoveStorage('MRT_GLOSSARY_COUNT');
         updateGlossaryBadge(0);
         if (detailEl) detailEl.innerText = '未設定試算表網址，目前使用內建詞庫';
         if (showNotice) showToast('尚未設定試算表 CSV 網址');
@@ -470,12 +498,12 @@
         const csvText = await fetchCsvWithFallback(fullUrl);
 
         if (csvText.trim().startsWith('<!DOCTYPE') || csvText.trim().startsWith('<html')) {
-          throw new Error('Google 回傳網頁而非 CSV，請確認試算表「發布到網路」格式已選為「逗號分隔 (.csv)」');
+          throw new Error('Google 回傳網頁而非 CSV，請確認試算表已發布為 CSV');
         }
 
         const rows = parseCSVRows(csvText);
         if (rows.length <= 1) {
-          throw new Error(`試算表目前僅有標題列（共 ${rows.length} 列），請從第 2 列起填入詞彙`);
+          throw new Error(`試算表目前僅有標題列（共 ${rows.length} 列）`);
         }
 
         const rules = [];
@@ -493,8 +521,8 @@
 
         if (rules.length > 0) {
           dynamicGlossaryPrompt = `\n\n【雲端試算表自訂專屬詞庫（僅在實際清楚聽到該地名時適用，嚴禁在未聽到地名時主動猜測）】\n` + rules.join('\n');
-          localStorage.setItem('MRT_GLOSSARY_RULES', dynamicGlossaryPrompt);
-          localStorage.setItem('MRT_GLOSSARY_COUNT', String(rules.length));
+          safeSetStorage('MRT_GLOSSARY_RULES', dynamicGlossaryPrompt);
+          safeSetStorage('MRT_GLOSSARY_COUNT', String(rules.length));
           updateGlossaryBadge(rules.length);
           const okMsg = `✅ 雲端詞庫同步成功！共載入 ${rules.length} 筆專有名詞`;
           if (detailEl) detailEl.innerText = okMsg;
@@ -506,9 +534,9 @@
           if (showNotice) showToast(emptyMsg);
         }
       } catch (err) {
-        const fallbackCount = Number(localStorage.getItem('MRT_GLOSSARY_COUNT') || '0');
+        const fallbackCount = Number(safeGetStorage('MRT_GLOSSARY_COUNT') || '0');
         updateGlossaryBadge(fallbackCount);
-        const errMsg = '同步提示：' + err.message;
+        const errMsg = '目前使用內建詞庫（雲端同步逾時）';
         if (detailEl) detailEl.innerText = errMsg;
         if (showNotice) showToast(errMsg);
       }
@@ -527,7 +555,7 @@
       const input = document.getElementById('manual-text');
       const val = input.value.trim();
       if (!val) return;
-      if (!localStorage.getItem('GEMINI_DIRECT_KEY')) {
+      if (!safeGetStorage('GEMINI_DIRECT_KEY')) {
         toggleSetupMask();
         return;
       }
@@ -538,9 +566,9 @@
     function toggleSetupMask() {
       const overlay = document.getElementById('settings-overlay');
       if (overlay.classList.contains('hidden')) {
-        document.getElementById('input-station').value = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
-        document.getElementById('input-apikey').value = localStorage.getItem('GEMINI_DIRECT_KEY') || '';
-        document.getElementById('input-csvurl').value = localStorage.getItem('MRT_GLOSSARY_CSV_URL') || DEFAULT_GLOSSARY_CSV_URL;
+        document.getElementById('input-station').value = safeGetStorage('MRT_STATION') || '台北捷運服務站';
+        document.getElementById('input-apikey').value = safeGetStorage('GEMINI_DIRECT_KEY') || '';
+        document.getElementById('input-csvurl').value = safeGetStorage('MRT_GLOSSARY_CSV_URL') || DEFAULT_GLOSSARY_CSV_URL;
         overlay.classList.remove('hidden');
       } else {
         overlay.classList.add('hidden');
@@ -553,22 +581,23 @@
       const csvUrl = document.getElementById('input-csvurl').value.trim();
       if (!apiKey) return showToast('請貼入 Google AI Studio API Key！');
 
-      localStorage.setItem('MRT_STATION', station);
-      localStorage.setItem('GEMINI_DIRECT_KEY', apiKey);
+      safeSetStorage('MRT_STATION', station);
+      safeSetStorage('GEMINI_DIRECT_KEY', apiKey);
       if (csvUrl && csvUrl !== DEFAULT_GLOSSARY_CSV_URL) {
-        localStorage.setItem('MRT_GLOSSARY_CSV_URL', csvUrl);
+        safeSetStorage('MRT_GLOSSARY_CSV_URL', csvUrl);
       } else {
-        localStorage.removeItem('MRT_GLOSSARY_CSV_URL');
+        safeRemoveStorage('MRT_GLOSSARY_CSV_URL');
       }
       cachedModels = null;
       document.getElementById('station-title').innerText = station;
       document.getElementById('settings-overlay').classList.add('hidden');
+      document.getElementById('status-hint').innerText = '✅ 系統就緒，點擊麥克風啟動連續翻譯';
 
       await syncGlossaryCSV(true);
     }
 
     async function toggleContinuousMode() {
-      if (!localStorage.getItem('GEMINI_DIRECT_KEY')) {
+      if (!safeGetStorage('GEMINI_DIRECT_KEY')) {
         toggleSetupMask();
         return;
       }
@@ -622,7 +651,7 @@
         monitorVoiceActivity();
       } catch (err) {
         stopContinuousMode();
-        showToast('無法啟動麥克風：' + err.message + '（請用 Safari 或 Chrome 開啟）');
+        showToast('無法啟動麥克風：' + err.message + '（請用 Safari 或 Chrome 開啟並允許權限）');
       }
     }
 
@@ -798,8 +827,8 @@
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
     async function processDirectGemini({ base64Audio, mimeType, textInput }) {
-      const apiKey = localStorage.getItem('GEMINI_DIRECT_KEY').trim();
-      const currentStation = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
+      const apiKey = (safeGetStorage('GEMINI_DIRECT_KEY') || '').trim();
+      const currentStation = safeGetStorage('MRT_STATION') || '台北捷運服務站';
       const emptyHint = document.getElementById('empty-hint');
       if (emptyHint) emptyHint.remove();
 
