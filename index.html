@@ -580,4 +580,385 @@
       }
     }
 
-    async function startContinuousMode()
+    async function startContinuousMode() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        activeStream = stream;
+
+        if (typeof MediaRecorder.isTypeSupported === 'function') {
+          if (MediaRecorder.isTypeSupported('audio/mp4')) {
+            detectedMimeType = 'audio/mp4';
+          } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+            detectedMimeType = 'audio/webm;codecs=opus';
+          } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+            detectedMimeType = 'audio/webm';
+          }
+        }
+
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === 'suspended') {
+          await audioContext.resume();
+        }
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        noiseSamples = [];
+        dynamicThreshold = 15;
+        isContinuousActive = true;
+
+        document.getElementById('mic-btn').className = 'relative bg-red-600 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 pulse-effect';
+        document.getElementById('mic-icon').className = 'fa-solid fa-stop text-2xl text-white';
+        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
+
+        startNewSegmentRecorder();
+        monitorVoiceActivity();
+      } catch (err) {
+        stopContinuousMode();
+        showToast('無法啟動麥克風：' + err.message + '（請用 Safari 或 Chrome 開啟）');
+      }
+    }
+
+    function stopContinuousMode() {
+      isContinuousActive = false;
+      if (vadRafId) {
+        cancelAnimationFrame(vadRafId);
+        vadRafId = null;
+      }
+
+      if (currentRecorder && isSegmentRecording) {
+        try { currentRecorder.stop(); } catch (e) {}
+      }
+      isSegmentRecording = false;
+      currentRecorder = null;
+
+      if (audioContext) {
+        try { audioContext.close(); } catch (e) {}
+        audioContext = null;
+      }
+
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+
+      updateVolumeBars(0);
+      document.getElementById('mic-btn').className = 'relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40';
+      document.getElementById('mic-icon').className = 'fa-solid fa-microphone text-2xl text-white';
+      document.getElementById('status-hint').innerText = '點擊麥克風啟動連續雙向翻譯';
+    }
+
+    function startNewSegmentRecorder() {
+      if (!isContinuousActive || !activeStream) return;
+
+      segmentChunks = [];
+      hasDetectedSpeech = false;
+      speechStartTime = 0;
+      lastVoiceTime = 0;
+      peakVolumeInSegment = 0;
+
+      const rec = detectedMimeType
+        ? new MediaRecorder(activeStream, { mimeType: detectedMimeType })
+        : new MediaRecorder(activeStream);
+      const cleanMime = ((rec.mimeType || detectedMimeType || 'audio/mp4').split(';')[0]).trim();
+
+      rec.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          segmentChunks.push(e.data);
+        }
+      };
+
+      rec.onstop = () => {
+        const hadSpeech = hasDetectedSpeech;
+        const spokeDuration = lastVoiceTime - speechStartTime;
+        const peakVol = peakVolumeInSegment;
+        const chunksCopy = [...segmentChunks];
+
+        if (isContinuousActive) {
+          startNewSegmentRecorder();
+        }
+
+        if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && peakVol >= (dynamicThreshold + 2) && chunksCopy.length > 0) {
+          const blob = new Blob(chunksCopy, { type: cleanMime });
+          if (blob.size >= 800) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const resultStr = String(reader.result || '');
+              const base64Audio = resultStr.includes(',') ? resultStr.split(',')[1] : '';
+              if (base64Audio && base64Audio.length > 100) {
+                processDirectGemini({ base64Audio, mimeType: cleanMime });
+              }
+            };
+            reader.readAsDataURL(blob);
+          }
+        }
+      };
+
+      currentRecorder = rec;
+      isSegmentRecording = true;
+      rec.start();
+    }
+
+    function monitorVoiceActivity() {
+      if (!isContinuousActive || !analyser) return;
+
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(dataArray);
+
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        sum += dataArray[i];
+      }
+      const avgVolume = sum / dataArray.length;
+      updateVolumeBars(avgVolume);
+
+      if (!hasDetectedSpeech && noiseSamples.length < 20) {
+        noiseSamples.push(avgVolume);
+        if (noiseSamples.length === 20) {
+          const baseline = noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length;
+          dynamicThreshold = Math.max(14, Math.min(26, baseline + 6));
+        }
+      }
+
+      const now = Date.now();
+
+      if (avgVolume > dynamicThreshold) {
+        if (!hasDetectedSpeech) {
+          hasDetectedSpeech = true;
+          speechStartTime = now;
+          document.getElementById('status-hint').innerText = '🎙️ 偵測到說話中...';
+        }
+        if (avgVolume > peakVolumeInSegment) {
+          peakVolumeInSegment = avgVolume;
+        }
+        lastVoiceTime = now;
+      }
+
+      if (hasDetectedSpeech && isSegmentRecording && currentRecorder) {
+        const silenceElapsed = now - lastVoiceTime;
+        const totalElapsed = now - speechStartTime;
+
+        if (silenceElapsed >= SILENCE_DURATION_MS || totalElapsed >= MAX_SEGMENT_MS) {
+          isSegmentRecording = false;
+          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
+          try {
+            currentRecorder.stop();
+          } catch (e) {}
+        }
+      }
+
+      vadRafId = requestAnimationFrame(monitorVoiceActivity);
+    }
+
+    function updateVolumeBars(vol) {
+      const b1 = document.getElementById('bar-1');
+      const b2 = document.getElementById('bar-2');
+      const b3 = document.getElementById('bar-3');
+      if (!b1) return;
+
+      b1.className = vol > (dynamicThreshold * 0.6) ? 'w-1.5 h-3 bg-emerald-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+      b2.className = vol > dynamicThreshold ? 'w-1.5 h-5 bg-amber-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+      b3.className = vol > (dynamicThreshold + 12) ? 'w-1.5 h-6 bg-red-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+    }
+
+    async function getActiveCandidateModels(apiKey) {
+      if (cachedModels && cachedModels.length > 0) return cachedModels;
+      const defaults = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.5-flash'];
+      try {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+          headers: { 'x-goog-api-key': apiKey }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const available = (data.models || [])
+            .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
+            .map(m => m.name.replace(/^models\//, ''))
+            .filter(n => /gemini/i.test(n) && !/2\.5|image|tts|embedding|aqa|robotics/i.test(n));
+          const prioritized = [
+            ...available.filter(n => /3\.5-flash-lite/i.test(n)),
+            ...available.filter(n => /flash-latest/i.test(n)),
+            ...available.filter(n => /3\.5-flash(?!-lite)/i.test(n))
+          ];
+          const merged = [...new Set([...prioritized, ...defaults])];
+          cachedModels = merged;
+          return cachedModels;
+        }
+      } catch (e) {}
+      cachedModels = defaults;
+      return defaults;
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function processDirectGemini({ base64Audio, mimeType, textInput }) {
+      const apiKey = localStorage.getItem('GEMINI_DIRECT_KEY').trim();
+      const currentStation = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
+      const emptyHint = document.getElementById('empty-hint');
+      if (emptyHint) emptyHint.remove();
+
+      const msgId = 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      appendCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '正在翻譯...', '處理中');
+
+      const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
+
+      const userParts = textInput
+        ? [{ text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實直譯：\n${textInput}` }]
+        : [
+            { text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實聆聽音訊並直譯輸出 JSON。嚴格規則：(1)若只聽到 "How to get to" 卻沒有說出任何站名，必須回傳 ignore，絕不可腦補成 101 站；(2)講「不客氣」只翻 You're welcome!，絕不可多加「午安」。` },
+            { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
+          ];
+
+      const candidateModels = await getActiveCandidateModels(apiKey);
+      let parsed = null;
+      let lastErrMsg = '';
+      let lastStatusCode = 0;
+
+      for (let round = 1; round <= 2; round++) {
+        for (const model of candidateModels.slice(0, 4)) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+            const genConfig = {
+              temperature: 0.0,
+              responseMimeType: 'application/json'
+            };
+            if (/3\.5/.test(model)) {
+              genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+            } else if (/2\.5/.test(model)) {
+              genConfig.thinkingConfig = { thinkingBudget: 0 };
+            }
+
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: fullPrompt }] },
+                contents: [{ role: 'user', parts: userParts }],
+                generationConfig: genConfig
+              })
+            });
+
+            const data = await res.json();
+            if (res.ok && data.candidates && data.candidates[0]) {
+              const raw = data.candidates[0].content.parts[0].text.trim();
+              parsed = JSON.parse(raw);
+              break;
+            } else {
+              lastStatusCode = res.status;
+              lastErrMsg = data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`;
+              if (res.status === 503 || res.status === 429) {
+                updateCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '雲端尖峰忙碌，自動重試中...', '重試中');
+                await sleep(500);
+              }
+            }
+          } catch (err) {
+            lastErrMsg = err.message;
+          }
+        }
+        if (parsed) break;
+        if (lastStatusCode === 503 || lastStatusCode === 429) {
+          await sleep(1000);
+        } else {
+          break;
+        }
+      }
+
+      if (!parsed) {
+        if (lastStatusCode === 503 || lastStatusCode === 429) {
+          const el = document.getElementById(msgId);
+          if (el) el.remove();
+          showToast('⏳ Google 雲端尖峰繁忙，請再說一次即可');
+          scrollToBottom(true);
+        } else {
+          updateCard(msgId, 'error', textInput || '語音處理失敗', `失敗原因：${lastErrMsg}`, '錯誤');
+        }
+        return;
+      }
+
+      if (parsed.role === 'ignore' || !parsed.translated || !parsed.original) {
+        const el = document.getElementById(msgId);
+        if (el) el.remove();
+        scrollToBottom(true);
+        return;
+      }
+
+      if (parsed.role === 'passenger' && parsed.detected_lang) {
+        lastPassengerLang = parsed.detected_lang;
+        document.getElementById('detected-lang-label').innerText = lastPassengerLang;
+      }
+
+      updateCard(
+        msgId,
+        parsed.role,
+        parsed.original || textInput || '',
+        parsed.translated,
+        parsed.role === 'passenger' ? parsed.detected_lang : `回覆 ${lastPassengerLang}`
+      );
+    }
+
+    function appendCard(id, role, original, translated, badgeText) {
+      const chatList = document.getElementById('chat-list');
+      const wrap = document.createElement('div');
+      wrap.id = id;
+      chatList.appendChild(wrap);
+      updateCard(id, role, original, translated, badgeText);
+      scrollToBottom(true);
+    }
+
+    function updateCard(id, role, original, translated, badgeText) {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+
+      const isPassenger = role === 'passenger';
+      const isError = role === 'error';
+      wrap.className = `flex flex-col ${isPassenger ? 'items-start' : 'items-end'} w-full space-y-1`;
+
+      wrap.innerHTML = `
+        <div class="text-[11px] text-slate-400 px-1 flex items-center gap-1.5">
+          ${isPassenger
+            ? `<span class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>旅客</span>`
+            : `<span class="bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>捷運服務</span>`
+          }
+        </div>
+        <div class="max-w-[92%] rounded-2xl px-4 py-3 shadow-md ${
+          isError
+            ? 'bg-red-950/80 border border-red-700 text-red-200'
+            : isPassenger
+              ? 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/60'
+              : 'bg-sky-800/90 text-white rounded-tr-none border border-sky-600/50'
+        }">
+          <div class="text-xs opacity-75 mb-1.5">${escapeHtml(original)}</div>
+          <div class="text-xl font-bold leading-snug ${isPassenger ? 'text-sky-300' : 'text-amber-200'}">
+            ${escapeHtml(translated)}
+          </div>
+        </div>
+      `;
+
+      scrollToBottom(true);
+    }
+
+    function clearChat() {
+      document.getElementById('chat-list').innerHTML = `
+        <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
+          <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
+          <p class="font-medium text-slate-300 text-sm">對話已清除</p>
+          <p class="text-xs text-slate-500">啟動麥克風後即可連續雙向翻譯，最新翻譯永遠停留在最下方</p>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
