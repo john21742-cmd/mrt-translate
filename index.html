@@ -179,7 +179,7 @@
    - 旅客用英文念出金額（如 "One thousand dollars" / "One thousand NTD" / "One thousand"），role 設為 "passenger"，translated 譯為「1,000元（一千元）」。
    - 站務員用中文念出台幣金額（如「一千元 / 1000元」、「一百元 / 100元」），role 設為 "staff"，translated 譯為外語金額（如 "1,000 NTD (One thousand dollars)"）。
 6. 嚴格區分「樓梯（stairs）」、「電扶梯（escalator）」與「電梯（elevator）」：講「下樓梯／走樓梯」必須譯為 go down the stairs / take the stairs，不可替換成電扶梯（escalator）。
-7. 只有當音訊完全沒有人聲（純風聲、背景雜音）時，才將 role 設為 "ignore"。
+7. 只有當音訊完全沒有清晰人聲（純風聲、背景雜音、無法辨識的氣音）時，才將 role 設為 "ignore"；只要聽得出完整字詞或數字，務必忠實翻譯。
 
 【語言判斷與翻譯規則】
 - 如果說話者講的是「任何外語（英文、日文、韓文、越南文、印尼文、泰文、粵語、西班牙文、法文等）」：
@@ -219,12 +219,12 @@
     const JSON_FOOTER_PROMPT = `\n\n輸出格式（純 JSON）：
 {"role": "passenger 或 staff 或 ignore", "detected_lang": "語言名稱", "original": "原文逐字稿", "translated": "翻譯結果"}`;
 
-    // 縮短靜音等待時間至 750ms，加快斷句與整體反應速度
-    const SILENCE_DURATION_MS = 750;
-    const MIN_SPEECH_MS = 180;
+    // 平衡停頓時間為 950ms，避免句中稍作思考就被切斷導致殘缺誤譯
+    const SILENCE_DURATION_MS = 950;
+    const MIN_SPEECH_MS = 160;
     const MAX_SEGMENT_MS = 15000;
 
-    let dynamicThreshold = 18;
+    let dynamicThreshold = 15;
     let noiseSamples = [];
 
     let isContinuousActive = false;
@@ -536,7 +536,7 @@
         source.connect(analyser);
 
         noiseSamples = [];
-        dynamicThreshold = 18;
+        dynamicThreshold = 15;
         isContinuousActive = true;
 
         document.getElementById('mic-btn').className = 'relative bg-red-600 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 pulse-effect';
@@ -610,9 +610,10 @@
           startNewSegmentRecorder();
         }
 
-        if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && peakVol >= (dynamicThreshold + 4) && chunksCopy.length > 0) {
+        // 放寬峰值門檻至 +2，確保輕聲或隔著口罩說話不會被漏接
+        if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && peakVol >= (dynamicThreshold + 2) && chunksCopy.length > 0) {
           const blob = new Blob(chunksCopy, { type: cleanMime });
-          if (blob.size >= 1000) {
+          if (blob.size >= 800) {
             const reader = new FileReader();
             reader.onloadend = () => {
               const resultStr = String(reader.result || '');
@@ -644,11 +645,12 @@
       const avgVolume = sum / dataArray.length;
       updateVolumeBars(avgVolume);
 
-      if (!hasDetectedSpeech && noiseSamples.length < 25) {
+      if (!hasDetectedSpeech && noiseSamples.length < 20) {
         noiseSamples.push(avgVolume);
-        if (noiseSamples.length === 25) {
+        if (noiseSamples.length === 20) {
           const baseline = noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length;
-          dynamicThreshold = Math.max(16, Math.min(38, baseline + 8));
+          // 鎖定上限 26，避免啟動瞬間車站廣播把收音門檻拉得太高
+          dynamicThreshold = Math.max(14, Math.min(26, baseline + 6));
         }
       }
 
@@ -695,8 +697,8 @@
 
     async function getActiveCandidateModels(apiKey) {
       if (cachedModels && cachedModels.length > 0) return cachedModels;
-      // 優先使用最輕量快速的 gemini-3.5-flash-lite，並保留標準 flash 作為無縫備援
-      const defaults = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
+      // 第一順位優先使用標準版 gemini-3.5-flash，大幅提升車站抗噪與口音辨識準確率；lite 作為備援
+      const defaults = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
       try {
         const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
           headers: { 'x-goog-api-key': apiKey }
@@ -708,8 +710,8 @@
             .map(m => m.name.replace(/^models\//, ''))
             .filter(n => /gemini/i.test(n) && !/2\.5|image|tts|embedding|aqa|robotics/i.test(n));
           const prioritized = [
-            ...available.filter(n => /3\.5-flash-lite/i.test(n)),
             ...available.filter(n => /3\.5-flash(?!-lite)/i.test(n)),
+            ...available.filter(n => /3\.5-flash-lite/i.test(n)),
             ...available.filter(n => /flash/i.test(n))
           ];
           const merged = [...new Set([...prioritized, ...defaults])];
@@ -746,7 +748,6 @@
       let lastErrMsg = '';
       let lastStatusCode = 0;
 
-      // 遇 503 伺服器尖峰滿載時，自動輪詢備援模型並進行最多 2 輪靜默重試，不跳紅字報錯
       for (let round = 1; round <= 2; round++) {
         for (const model of candidateModels.slice(0, 4)) {
           try {
@@ -801,7 +802,6 @@
 
       if (!parsed) {
         if (lastStatusCode === 503 || lastStatusCode === 429) {
-          // 尖峰瞬間塞車時自動移除等待卡片並溫和提示，避免畫面跳出刺眼紅框
           const el = document.getElementById(msgId);
           if (el) el.remove();
           showToast('⏳ Google 雲端尖峰繁忙，請再說一次即可');
