@@ -151,22 +151,27 @@
     const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）專業雙向口譯員。
 請嚴格依據音訊中「實際聽到的語音」進行忠實逐字轉寫與直譯，輸出純 JSON（不要包含 \`\`\`json 標記）：
 
-【服務人員高頻問候、禮貌用語與聲學防誤判規則（最高優先）】
-1. 嚴格區分「午安（wǔ ān）」與「五萬（wǔ wàn）」：
-   - 聽到「午安」時，100% 必須判定為問候語（role: "staff"），original 輸出「午安」，translated 譯為 Good afternoon! / こんにちは / 안녕하세요！絕對禁止把「午安」誤聽成金額數字「五萬」！
-   - 常見服務台問候與禮貌用語標準對照：
-     * 早安 = Good morning! / おはようございます / 좋은 아침입니다
-     * 午安 = Good afternoon! / こんにちは / 안녕하세요
-     * 晚安 = Good evening! / こんばんは / 안녕하세요
-     * 你好 / 您好 / 請問需要什麼幫忙？ = Hello, how may I help you? / いらっしゃいませ、何かお手伝いできますか？ / 안녕하세요, 무엇을 도와드릴까요?
-     * 不客氣 / 不會 = You're welcome! / どういたしまして / 천만에요（絕不可誤聽成「不用出站」）
-     * 謝謝 / 感謝您 = Thank you! / ありがとうございます / 감사합니다
-     * 請慢走 / 祝您旅途愉快 = Have a nice trip! / お気をつけて / 좋은 여행 되세요
-     * 不好意思 / 請稍等一下 = Excuse me, please wait a moment / 少々お待ちください / 잠시만 기다려 주세요
-     * 沒問題 / 好的 = No problem / Sure / かしこまりました / 네, 알겠습니다
+【防腦補、防殘缺句猜測與單句獨立翻譯鐵則（最高優先）】
+1. **嚴禁對未講完的殘缺問路句腦補任何站名（特別禁止自動補上 101 站）！**
+   - 如果音訊裡只有 `"How to get to"`、`"How do I get to"`、`"Where is"`、`"I want to go to"` 等開頭，**後面沒有清楚說出任何目的地或站名**，必須直接將 `role` 設為 `"ignore"`（靜默忽略）！
+   - **絕對禁止**在沒有聽到 `"101"` 的情況下，把孤立的 `"How to get to"` 自動猜測或補全成「請問如何前往101站」或 `Taipei 101 Station`！
+2. **單句獨立直譯，嚴禁自行附加未說出口的問候語！**
+   - 說話者只講「不客氣」時，`original` 只能輸出「不客氣」，`translated` 只能輸出 `"You're welcome!"`（日文 `"どういたしまして"` / 韓文 `"천만에요"`），**絕對禁止**在前面或後面自行多加 `"Good afternoon!"`（午安）或任何多餘句子！
+   - 只有當音訊裡**確實清楚聽到「午安」**時，才單獨輸出 `original: "午安"`、`translated: "Good afternoon!"`（嚴禁把「午安」誤聽成金額「五萬」）。
+
+【服務人員高頻問候與禮貌用語獨立對照（僅翻譯實際聽到的那一小句，不可合併多句）】
+3. 各自獨立對應：
+   - 不客氣 / 不會 / 別客氣 = You're welcome! / どういたしまして / 천만에요（絕不可誤聽成「不用出站」，也不可附加「午安」）
+   - 午安 = Good afternoon! / こんにちは / 안녕하세요（絕不可誤聽成數字「五萬」）
+   - 早安 = Good morning! / おはようございます / 좋은 아침입니다
+   - 晚安 = Good evening! / こんばんは / 안녕하세요
+   - 你好 / 您好 = Hello! / いらっしゃいませ / 안녕하세요
+   - 謝謝 / 感謝您 = Thank you! / ありがとうございます / 감사합니다
+   - 請慢走 / 祝您旅途愉快 = Have a nice trip! / お気をつけて / 좋은 여행 되세요
+   - 不好意思 / 請稍等一下 = Excuse me, please wait a moment / 少々お待ちください / 잠시만 기다려 주세요
 
 【口語乘車指示與站數直譯鐵則（務必精準聽辨數字 1～10）】
-2. 嚴禁自行計算捷運路線或替換成具體站名！且務必仔細聽辨「坐幾站」的實際數字（特別區分「坐5站（wǔ）」≠「坐2站（èr）」≠「坐3站（sān）」）：
+4. 嚴禁自行計算捷運路線或替換成具體站名！且務必仔細聽辨「坐幾站」的實際數字（特別區分「坐5站（wǔ）」≠「坐2站（èr）」≠「坐3站（sān）」）：
    - 坐1站 / 搭1站 = Take the train for 1 stop / 1駅乗る / 1정거장 가세요
    - 坐2站 / 搭2站 = Take the train for 2 stops / 2駅乗る / 2정거장 가세요
    - 坐3站 / 搭3站 = Take the train for 3 stops / 3駅乗る / 3정거장 가세요
@@ -182,9 +187,9 @@
    - 不用出站 / 站內轉乘 = No need to exit the gate (transfer inside) / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승
    - 對面月台轉車 = Transfer at the opposite platform / 向かい側のホームで乗り換え / 맞은편 승강장에서 환승
 
-【台北捷運高頻、口語簡稱與易混淆站名精準對照（其餘站名請優先套用雲端試算表詞庫）】
-3. 嚴格依據實際發音區分站名，並支援服務人員口語簡稱：
-   - 101站 / 台北101站 / 台北101/世貿站 = Taipei 101/World Trade Center Station（口語念「一零一站 / 幺零一站」，不可誤聽成醫院站或永安站；例如「請問你想去101站對嗎？」= "Excuse me, you want to go to Taipei 101/World Trade Center Station, right?"）
+【台北捷運高頻、口語簡稱與易混淆站名精準對照（僅在明確聽到該站名時使用）】
+5. 嚴格依據實際發音區分站名：
+   - 101站 / 台北101站 / 台北101/世貿站 = Taipei 101/World Trade Center Station（僅在明確聽到「101 / 世貿」時才可使用）
    - 西門站 = Ximen Station（ㄒㄧ ㄇㄣˊ，不可誤聽為中山或芝山）
    - 中山站 = Zhongshan Station（ㄓㄨㄥ ㄕㄢ）
    - 芝山站 = Zhishan Station（ㄓ ㄕㄢ）
@@ -194,26 +199,26 @@
    - 淡水站 = Tamsui Station（ㄉㄢˋ ㄕㄨㄟˇ，不可將「坐幾站」誤聽為淡水站）
 
 【票卡、單程票與雙向金額精準辨識規則】
-4. 單程票英文詢問價格（務必判為 passenger，不可回傳 ignore）：
+6. 單程票英文詢問價格（務必判為 passenger，不可回傳 ignore）：
    - 聽到 "How much is a single journey token?"、"How much is a one-way ticket?"、"How much is a single ticket?"、"How much is one ticket?" 等詢問票價英文，role 設為 "passenger"，detected_lang 為 "英文"，translated 譯為「請問單程票多少錢？」。
-5. 悠遊卡英文詢問價格：
+7. 悠遊卡英文詢問價格：
    - 嚴禁將英文「How much」音譯成中文字（如「好嘛取」）。聽到 "How much is an EasyCard?" / "How much EasyCard?" 必須轉寫為英文 "How much is an EasyCard?"，role 設為 "passenger"，translated 譯為「請問一張悠遊卡多少錢？」。
-6. 雙向金額與數字：
+8. 雙向金額與數字：
    - 旅客用英文念出金額（如 "One thousand dollars" / "One thousand NTD" / "One thousand"），role 設為 "passenger"，translated 譯為「1,000元（一千元）」。
    - 站務員用中文念出台幣金額（如「一千元 / 1000元」、「一百元 / 100元」），role 設為 "staff"，translated 譯為外語金額（如 "1,000 NTD (One thousand dollars)"）。
-7. 嚴格區分「樓梯（stairs）」、「電扶梯（escalator）」與「電梯（elevator）」：講「下樓梯／走樓梯」必須譯為 go down the stairs / take the stairs，不可替換成電扶梯（escalator）。
-8. 只有當音訊完全沒有清晰人聲（純風聲、背景雜音、無法辨識的氣音）時，才將 role 設為 "ignore"；只要聽得出完整字詞或數字，務必忠實翻譯。
+9. 嚴格區分「樓梯（stairs）」、「電扶梯（escalator）」與「電梯（elevator）」：講「下樓梯／走樓梯」必須譯為 go down the stairs / take the stairs，不可替換成電扶梯（escalator）。
+10. 只有當音訊完全沒有清晰人聲（純風聲、背景雜音、或只有未講完目的地的 `"How to get to"` 殘缺片段）時，才將 role 設為 "ignore"。
 
 【語言判斷與翻譯規則】
 - 如果說話者講的是「任何外語（英文、日文、韓文、越南文、印尼文、泰文、粵語、西班牙文、法文等）」：
   * role 設為 "passenger"
   * detected_lang 輸出該外語的繁體中文名稱（如：英文、日文、韓文、越南文）
-  * original 輸出該外語的準確逐字稿（不可混入中文字）
+  * original 輸出該外語的準確逐字稿（不可混入中文字，不可腦補未說出的站名）
   * translated 翻譯成自然親切的「台灣繁體中文」
-- 如果說話者講的是「繁體中文 / 國語」（包含「不客氣」、「坐5站」、「101站」、站名、金額、確認問句）：
+- 如果說話者講的是「繁體中文 / 國語」：
   * role 設為 "staff"
   * detected_lang 維持回傳目前的旅客外語
-  * original 輸出站務人員說的台灣繁體中文逐字稿（忠實保留實際數字與字詞）
+  * original 輸出站務人員實際說的台灣繁體中文逐字稿（只寫實際聽到的那句，不可多加其他問候語）
   * translated 忠實直譯成該旅客外語
 
 【捷運基礎詞庫標準譯名】
@@ -242,8 +247,9 @@
     const JSON_FOOTER_PROMPT = `\n\n輸出格式（純 JSON）：
 {"role": "passenger 或 staff 或 ignore", "detected_lang": "語言名稱", "original": "原文逐字稿", "translated": "翻譯結果"}`;
 
-    const SILENCE_DURATION_MS = 950;
-    const MIN_SPEECH_MS = 160;
+    // 停頓等待時間設為 1100ms，讓講 "How to get to..." 的旅客有充足時間把後半段的站名講完整，不會被提早腰斬
+    const SILENCE_DURATION_MS = 1100;
+    const MIN_SPEECH_MS = 180;
     const MAX_SEGMENT_MS = 15000;
 
     let dynamicThreshold = 15;
@@ -269,7 +275,6 @@
     let dynamicGlossaryPrompt = '';
     let toastTimer = null;
 
-    // 點擊頂部標題原地編輯車站名稱
     function startInlineStationEdit() {
       const btn = document.getElementById('station-title-btn');
       const input = document.getElementById('inline-station-input');
@@ -487,7 +492,7 @@
         }
 
         if (rules.length > 0) {
-          dynamicGlossaryPrompt = `\n\n【雲端試算表自訂專屬詞庫（僅在實際聽到該詞彙時適用，不可無故猜測）】\n` + rules.join('\n');
+          dynamicGlossaryPrompt = `\n\n【雲端試算表自訂專屬詞庫（僅在實際清楚聽到該地名時適用，嚴禁在未聽到地名時主動猜測）】\n` + rules.join('\n');
           localStorage.setItem('MRT_GLOSSARY_RULES', dynamicGlossaryPrompt);
           localStorage.setItem('MRT_GLOSSARY_COUNT', String(rules.length));
           updateGlossaryBadge(rules.length);
@@ -575,385 +580,4 @@
       }
     }
 
-    async function startContinuousMode() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          }
-        });
-        activeStream = stream;
-
-        if (typeof MediaRecorder.isTypeSupported === 'function') {
-          if (MediaRecorder.isTypeSupported('audio/mp4')) {
-            detectedMimeType = 'audio/mp4';
-          } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-            detectedMimeType = 'audio/webm;codecs=opus';
-          } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-            detectedMimeType = 'audio/webm';
-          }
-        }
-
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioContext.state === 'suspended') {
-          await audioContext.resume();
-        }
-        const source = audioContext.createMediaStreamSource(stream);
-        analyser = audioContext.createAnalyser();
-        analyser.fftSize = 256;
-        source.connect(analyser);
-
-        noiseSamples = [];
-        dynamicThreshold = 15;
-        isContinuousActive = true;
-
-        document.getElementById('mic-btn').className = 'relative bg-red-600 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 pulse-effect';
-        document.getElementById('mic-icon').className = 'fa-solid fa-stop text-2xl text-white';
-        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
-
-        startNewSegmentRecorder();
-        monitorVoiceActivity();
-      } catch (err) {
-        stopContinuousMode();
-        showToast('無法啟動麥克風：' + err.message + '（請用 Safari 或 Chrome 開啟）');
-      }
-    }
-
-    function stopContinuousMode() {
-      isContinuousActive = false;
-      if (vadRafId) {
-        cancelAnimationFrame(vadRafId);
-        vadRafId = null;
-      }
-
-      if (currentRecorder && isSegmentRecording) {
-        try { currentRecorder.stop(); } catch (e) {}
-      }
-      isSegmentRecording = false;
-      currentRecorder = null;
-
-      if (audioContext) {
-        try { audioContext.close(); } catch (e) {}
-        audioContext = null;
-      }
-
-      if (activeStream) {
-        activeStream.getTracks().forEach(t => t.stop());
-        activeStream = null;
-      }
-
-      updateVolumeBars(0);
-      document.getElementById('mic-btn').className = 'relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40';
-      document.getElementById('mic-icon').className = 'fa-solid fa-microphone text-2xl text-white';
-      document.getElementById('status-hint').innerText = '點擊麥克風啟動連續雙向翻譯';
-    }
-
-    function startNewSegmentRecorder() {
-      if (!isContinuousActive || !activeStream) return;
-
-      segmentChunks = [];
-      hasDetectedSpeech = false;
-      speechStartTime = 0;
-      lastVoiceTime = 0;
-      peakVolumeInSegment = 0;
-
-      const rec = detectedMimeType
-        ? new MediaRecorder(activeStream, { mimeType: detectedMimeType })
-        : new MediaRecorder(activeStream);
-      const cleanMime = ((rec.mimeType || detectedMimeType || 'audio/mp4').split(';')[0]).trim();
-
-      rec.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) {
-          segmentChunks.push(e.data);
-        }
-      };
-
-      rec.onstop = () => {
-        const hadSpeech = hasDetectedSpeech;
-        const spokeDuration = lastVoiceTime - speechStartTime;
-        const peakVol = peakVolumeInSegment;
-        const chunksCopy = [...segmentChunks];
-
-        if (isContinuousActive) {
-          startNewSegmentRecorder();
-        }
-
-        if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && peakVol >= (dynamicThreshold + 2) && chunksCopy.length > 0) {
-          const blob = new Blob(chunksCopy, { type: cleanMime });
-          if (blob.size >= 800) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              const resultStr = String(reader.result || '');
-              const base64Audio = resultStr.includes(',') ? resultStr.split(',')[1] : '';
-              if (base64Audio && base64Audio.length > 100) {
-                processDirectGemini({ base64Audio, mimeType: cleanMime });
-              }
-            };
-            reader.readAsDataURL(blob);
-          }
-        }
-      };
-
-      currentRecorder = rec;
-      isSegmentRecording = true;
-      rec.start();
-    }
-
-    function monitorVoiceActivity() {
-      if (!isContinuousActive || !analyser) return;
-
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
-      analyser.getByteFrequencyData(dataArray);
-
-      let sum = 0;
-      for (let i = 0; i < dataArray.length; i++) {
-        sum += dataArray[i];
-      }
-      const avgVolume = sum / dataArray.length;
-      updateVolumeBars(avgVolume);
-
-      if (!hasDetectedSpeech && noiseSamples.length < 20) {
-        noiseSamples.push(avgVolume);
-        if (noiseSamples.length === 20) {
-          const baseline = noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length;
-          dynamicThreshold = Math.max(14, Math.min(26, baseline + 6));
-        }
-      }
-
-      const now = Date.now();
-
-      if (avgVolume > dynamicThreshold) {
-        if (!hasDetectedSpeech) {
-          hasDetectedSpeech = true;
-          speechStartTime = now;
-          document.getElementById('status-hint').innerText = '🎙️ 偵測到說話中...';
-        }
-        if (avgVolume > peakVolumeInSegment) {
-          peakVolumeInSegment = avgVolume;
-        }
-        lastVoiceTime = now;
-      }
-
-      if (hasDetectedSpeech && isSegmentRecording && currentRecorder) {
-        const silenceElapsed = now - lastVoiceTime;
-        const totalElapsed = now - speechStartTime;
-
-        if (silenceElapsed >= SILENCE_DURATION_MS || totalElapsed >= MAX_SEGMENT_MS) {
-          isSegmentRecording = false;
-          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
-          try {
-            currentRecorder.stop();
-          } catch (e) {}
-        }
-      }
-
-      vadRafId = requestAnimationFrame(monitorVoiceActivity);
-    }
-
-    function updateVolumeBars(vol) {
-      const b1 = document.getElementById('bar-1');
-      const b2 = document.getElementById('bar-2');
-      const b3 = document.getElementById('bar-3');
-      if (!b1) return;
-
-      b1.className = vol > (dynamicThreshold * 0.6) ? 'w-1.5 h-3 bg-emerald-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
-      b2.className = vol > dynamicThreshold ? 'w-1.5 h-5 bg-amber-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
-      b3.className = vol > (dynamicThreshold + 12) ? 'w-1.5 h-6 bg-red-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
-    }
-
-    async function getActiveCandidateModels(apiKey) {
-      if (cachedModels && cachedModels.length > 0) return cachedModels;
-      const defaults = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.5-flash'];
-      try {
-        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-          headers: { 'x-goog-api-key': apiKey }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const available = (data.models || [])
-            .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
-            .map(m => m.name.replace(/^models\//, ''))
-            .filter(n => /gemini/i.test(n) && !/2\.5|image|tts|embedding|aqa|robotics/i.test(n));
-          const prioritized = [
-            ...available.filter(n => /3\.5-flash-lite/i.test(n)),
-            ...available.filter(n => /flash-latest/i.test(n)),
-            ...available.filter(n => /3\.5-flash(?!-lite)/i.test(n))
-          ];
-          const merged = [...new Set([...prioritized, ...defaults])];
-          cachedModels = merged;
-          return cachedModels;
-        }
-      } catch (e) {}
-      cachedModels = defaults;
-      return defaults;
-    }
-
-    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-
-    async function processDirectGemini({ base64Audio, mimeType, textInput }) {
-      const apiKey = localStorage.getItem('GEMINI_DIRECT_KEY').trim();
-      const currentStation = localStorage.getItem('MRT_STATION') || '台北捷運服務站';
-      const emptyHint = document.getElementById('empty-hint');
-      if (emptyHint) emptyHint.remove();
-
-      const msgId = 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-      appendCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '正在翻譯...', '處理中');
-
-      const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
-
-      const userParts = textInput
-        ? [{ text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實直譯：\n${textInput}` }]
-        : [
-            { text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實聆聽音訊並直譯輸出 JSON。注意：「不客氣」是禮貌回應 (You're welcome)，絕不可誤聽成「不用出站」；務必聽清楚「坐幾站」的實際數字（如「坐5站」不可誤聽為「坐2站」）。` },
-            { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
-          ];
-
-      const candidateModels = await getActiveCandidateModels(apiKey);
-      let parsed = null;
-      let lastErrMsg = '';
-      let lastStatusCode = 0;
-
-      for (let round = 1; round <= 2; round++) {
-        for (const model of candidateModels.slice(0, 4)) {
-          try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-            const genConfig = {
-              temperature: 0.0,
-              responseMimeType: 'application/json'
-            };
-            if (/3\.5/.test(model)) {
-              genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
-            } else if (/2\.5/.test(model)) {
-              genConfig.thinkingConfig = { thinkingBudget: 0 };
-            }
-
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey
-              },
-              body: JSON.stringify({
-                systemInstruction: { parts: [{ text: fullPrompt }] },
-                contents: [{ role: 'user', parts: userParts }],
-                generationConfig: genConfig
-              })
-            });
-
-            const data = await res.json();
-            if (res.ok && data.candidates && data.candidates[0]) {
-              const raw = data.candidates[0].content.parts[0].text.trim();
-              parsed = JSON.parse(raw);
-              break;
-            } else {
-              lastStatusCode = res.status;
-              lastErrMsg = data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`;
-              if (res.status === 503 || res.status === 429) {
-                updateCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '雲端尖峰忙碌，自動重試中...', '重試中');
-                await sleep(500);
-              }
-            }
-          } catch (err) {
-            lastErrMsg = err.message;
-          }
-        }
-        if (parsed) break;
-        if (lastStatusCode === 503 || lastStatusCode === 429) {
-          await sleep(1000);
-        } else {
-          break;
-        }
-      }
-
-      if (!parsed) {
-        if (lastStatusCode === 503 || lastStatusCode === 429) {
-          const el = document.getElementById(msgId);
-          if (el) el.remove();
-          showToast('⏳ Google 雲端尖峰繁忙，請再說一次即可');
-          scrollToBottom(true);
-        } else {
-          updateCard(msgId, 'error', textInput || '語音處理失敗', `失敗原因：${lastErrMsg}`, '錯誤');
-        }
-        return;
-      }
-
-      if (parsed.role === 'ignore' || !parsed.translated || !parsed.original) {
-        const el = document.getElementById(msgId);
-        if (el) el.remove();
-        scrollToBottom(true);
-        return;
-      }
-
-      if (parsed.role === 'passenger' && parsed.detected_lang) {
-        lastPassengerLang = parsed.detected_lang;
-        document.getElementById('detected-lang-label').innerText = lastPassengerLang;
-      }
-
-      updateCard(
-        msgId,
-        parsed.role,
-        parsed.original || textInput || '',
-        parsed.translated,
-        parsed.role === 'passenger' ? parsed.detected_lang : `回覆 ${lastPassengerLang}`
-      );
-    }
-
-    function appendCard(id, role, original, translated, badgeText) {
-      const chatList = document.getElementById('chat-list');
-      const wrap = document.createElement('div');
-      wrap.id = id;
-      chatList.appendChild(wrap);
-      updateCard(id, role, original, translated, badgeText);
-      scrollToBottom(true);
-    }
-
-    function updateCard(id, role, original, translated, badgeText) {
-      const wrap = document.getElementById(id);
-      if (!wrap) return;
-
-      const isPassenger = role === 'passenger';
-      const isError = role === 'error';
-      wrap.className = `flex flex-col ${isPassenger ? 'items-start' : 'items-end'} w-full space-y-1`;
-
-      wrap.innerHTML = `
-        <div class="text-[11px] text-slate-400 px-1 flex items-center gap-1.5">
-          ${isPassenger
-            ? `<span class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>旅客</span>`
-            : `<span class="bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>捷運服務</span>`
-          }
-        </div>
-        <div class="max-w-[92%] rounded-2xl px-4 py-3 shadow-md ${
-          isError
-            ? 'bg-red-950/80 border border-red-700 text-red-200'
-            : isPassenger
-              ? 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/60'
-              : 'bg-sky-800/90 text-white rounded-tr-none border border-sky-600/50'
-        }">
-          <div class="text-xs opacity-75 mb-1.5">${escapeHtml(original)}</div>
-          <div class="text-xl font-bold leading-snug ${isPassenger ? 'text-sky-300' : 'text-amber-200'}">
-            ${escapeHtml(translated)}
-          </div>
-        </div>
-      `;
-
-      scrollToBottom(true);
-    }
-
-    function clearChat() {
-      document.getElementById('chat-list').innerHTML = `
-        <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
-          <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
-          <p class="font-medium text-slate-300 text-sm">對話已清除</p>
-          <p class="text-xs text-slate-500">啟動麥克風後即可連續雙向翻譯，最新翻譯永遠停留在最下方</p>
-        </div>
-      `;
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-  </script>
-</body>
-</html>
+    async function startContinuousMode()
