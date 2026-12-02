@@ -65,7 +65,7 @@
       </div>
     </div>
 
-    <!-- 雙語快速切換列（中文＋該國母語文字，方便站務員與旅客共同點選） -->
+    <!-- 雙語快速切換列 -->
     <div class="flex items-center gap-1.5 mt-2 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 overflow-x-auto no-scrollbar">
       <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 shrink-0 transition-all flex flex-col items-center leading-tight">
         <span class="text-xs">自動</span>
@@ -142,7 +142,7 @@
       <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
         <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
         <p class="font-medium text-slate-300 text-sm">連續雙向自動翻譯已就緒</p>
-        <p class="text-xs text-slate-500">上方雙語選單可直接點選旅客母語，對話框同步顯示雙語對照</p>
+        <p class="text-xs text-slate-500">已內建九份、十分、夜市等 25 大熱門景點詞庫，點上方雙語選單可直接鎖定語系</p>
       </div>
     </div>
   </main>
@@ -180,18 +180,39 @@
     const DEFAULT_GLOSSARY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3JNLIE4JXreGtJk-aKu-4Ijmp56s5taAGqNunqqKY4ppjUY3vpBjIDbAbA65HYvYVpjJS0jpbFRiu/pub?gid=0&single=true&output=csv';
 
     const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）極速多語雙向口譯員（支援繁體中文與英文、日文、韓文、印尼文 Bahasa Indonesia、泰文 ภาษาไทย、越南文 Tiếng Việt 互譯）。
-請嚴格忠實逐字轉寫與直譯，輸出純 JSON（勿加 \`\`\`json）：
+請忠實逐字轉寫與直譯，輸出純 JSON（勿加 \`\`\`json）：
 
 【最高優先鐵則】
-1. 殘缺問路句不腦補：若音訊只有 "How to get to"、"Where is"、"I want to go to" 或外語開頭，後面沒有任何站名或地點，role 設為 "ignore"，嚴禁自動猜測成 101 站。
+1. 殘缺問路句不腦補：若音訊只有 "How to get to"、"Where is"、"I want to go to" 或外語問路開頭，後面沒有任何站名或景點，role 設為 "ignore"，嚴禁自動猜測成 101 站。
 2. 單句獨立直譯，不附加問候語：
    - 不客氣 = You're welcome! / どういたしまして / 천만에요 / Sama-sama! / ไม่เป็นไรครับ (ค่ะ) / Không có gì!（絕不可誤聽成「不用出站」，也不可多加「午安」）
    - 午安 = Good afternoon! / こんにちは / 안녕하세요 / Selamat siang! / สวัสดีตอนบ่าย / Chào buổi chiều!（絕不可誤聽成「五萬」）
-3. 乘車站數精準聽辨（1～10站）：嚴禁自行推算成具體站名，務必聽準數字（「坐5站」≠「坐2站」）：
+3. 台灣熱門觀光景點聲學與多語標準對照（特別強化日文讀音辨識，即使旅客只講單一景點名稱也務必精準譯出，不可回傳 ignore）：
+   - 九份 / 九份老街 = Jiufen / Jiufen Old Street | 日: 九份（きゅうふん） | 韓: 지우펀 | 印尼: Jiufen | 泰: จิ่วเฟิ่น | 越: Cửu Phần
+   - 十分 / 十分老街 / 十分瀑布 = Shifen / Shifen Waterfall | 日: 十分（じゅうふん） | 韓: 스펀 | 泰: สือเฟิ่น | 越: Thập Phần
+   - 平溪 = Pingxi | 日: 平渓（へいけい） | 韓: 핑시
+   - 野柳 / 野柳地質公園 = Yehliu Geopark | 日: 野柳（やりゅう） | 韓: 예류
+   - 淡水 / 淡水老街 / 漁人碼頭 = Tamsui / Tamsui Old Street / Fisherman's Wharf | 日: 淡水（たんすい） | 韓: 단수이
+   - 士林夜市 = Shilin Night Market | 日: 士林夜市（しりんよいち） | 韓: 스린 야시장 | 泰: ตลาดกลางคืนซื่อหลิน | 越: Chợ đêm Sĩ Lâm
+   - 饒河夜市 = Raohe Night Market | 日: 饒河街観光夜市（じょうががいよいち） | 韓: 라오허제 야시장
+   - 寧夏夜市 = Ningxia Night Market | 日: 寧夏夜市（ねいかよいち） | 韓: 닝샤 야시장
+   - 永康街 / 鼎泰豐 = Yongkang Street / Din Tai Fung | 日: 永康街（えいこうがい）/ 鼎泰豊（ディンタイフォン） | 韓: 융캉제 / 딘타이펑
+   - 西門町 = Ximending | 日: 西門町（せいもんちょう） | 韓: 시먼딩 | 泰: ซีเหมินติง | 越: Tây Môn Đình
+   - 台北101 / 101站 = Taipei 101 | 日: 台北101（たいぺいいちまるいち） | 韓: 타이베이 101
+   - 故宮博物院 = National Palace Museum | 日: 故宮博物院（こきゅうはくぶついん） | 韓: 국립고궁박물院
+   - 中正紀念堂 = Chiang Kai-shek Memorial Hall | 日: 中正紀念堂（ちゅうせいきねんどう） | 韓: 중정기념당
+   - 龍山寺 = Longshan Temple | 日: 龍山寺（りゅうざんじ） | 韓: 용산사
+   - 北投溫泉 / 地熱谷 = Beitou Hot Spring / Thermal Valley | 日: 北投温泉（ほくとうおんせん） | 韓: 베이터우 온천
+   - 陽明山 = Yangmingshan | 日: 陽明山（ようめいざん） | 韓: 양명산
+   - 貓空 / 貓空纜車 = Maokong / Maokong Gondola | 日: 猫空ロープウェイ（ねこぞら） | 韓: 마오콩 곤돌라
+   - 象山 = Xiangshan (Elephant Mountain) | 日: 象山（ぞうざん） | 韓: 샹산
+   - 松山文創園區 / 華山文創園區 = Songshan / Huashan 1914 Creative Park | 日: 松山文創園区 / 華山1914
+   - 桃園機場 / 機場捷運 = Taoyuan Airport / Airport MRT | 日: 桃園空港（とうえんくうこう）/ 空港MRT | 韓: 타오위안 공항 | 泰: สนามบินเถาหยวน | 越: Sân bay Đào Viên
+   - 瑞芳車站（轉乘九份十分）= Ruifang Station | 日: 瑞芳駅（ずいほうえき） | 韓: 루이팡역
+4. 乘車站數精準聽辨（1～10站）：嚴禁自行推算成具體站名，務必聽準數字（「坐5站」≠「坐2站」）：
    - 坐 N 站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요 / Naik kereta N stasiun / นั่งรถไฟไป N สถานี / Đi tàu N trạm
    - 不用出站 = No need to exit the gate / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승 / Tidak perlu keluar gerbang / ไม่ต้องออกจากประตู / Không cần ra khỏi cổng
-4. 高頻捷運詞彙多語標準對照：
-   - 101站 / 台北101/世貿站 = Taipei 101/World Trade Center Station（僅聽到 101/世貿時使用）
+5. 捷運站內設施與票卡：
    - 西門站 = Ximen Station；中山站 = Zhongshan Station；芝山站 = Zhishan Station；淡水站 = Tamsui Station
    - 樓梯 = Stairs / 階段 / 계단 / Tangga / บันได / Cầu thang
    - 電扶梯 = Escalator / エスカレーター / 에스컬레이터 / Eskalator / บันไดเลื่อน / Thang cuốn
@@ -201,15 +222,15 @@
    - 單程票 = Single Journey Token / 片道乗車券 / 일회용 교통카드 / Tiket sekali jalan / เหรียญโดยสารเที่ยวเดียว / Vé một lượt
    - 加值機 = Ticket Add-Value Machine / チャージ機 / 충전기 / Mesin isi ulang kartu / ตู้เติมเงินบัตร / Máy nạp tiền thẻ
    - 英文問票價 ("How much is a single ticket / EasyCard?") 判為 passenger；雙向台幣金額忠實轉寫數字。
-5. 雙語輸出規則：
-   - 外語（英文、日文、韓文、印尼文、泰文、越南文等）=> role: "passenger"，original 寫該外語原文（泰文用泰文字母、越南文帶完整聲調符號、印尼文用標準印尼語），translated 譯成台灣繁體中文。
-   - 繁體中文 / 國語 => role: "staff"，original 寫台灣繁體中文原文，translated 譯成目標旅客外語（確保目標外語文字完整正確）。
+6. 雙語輸出規則：
+   - 外語（英文、日文、韓文、印尼文、泰文、越南文等）=> role: "passenger"，original 寫該外語原文，translated 譯成台灣繁體中文。
+   - 繁體中文 / 國語 => role: "staff"，original 寫台灣繁體中文原文，translated 譯成目標旅客外語。
    - 純雜音或無意義氣音 => role: "ignore"。`;
 
     const JSON_FOOTER_PROMPT = `\n輸出 JSON：{"role":"passenger|staff|ignore","detected_lang":"語言","original":"原文","translated":"譯文"}`;
 
-    const SILENCE_DURATION_MS = 700;
-    const MIN_SPEECH_MS = 160;
+    const SILENCE_DURATION_MS = 680;
+    const MIN_SPEECH_MS = 140;
     const MAX_SEGMENT_MS = 14000;
 
     let dynamicThreshold = 15;
@@ -521,7 +542,7 @@
         }
 
         if (rules.length > 0) {
-          dynamicGlossaryPrompt = `\n【專有名詞詞庫（僅聽到該詞時套用）】\n` + rules.join('；');
+          dynamicGlossaryPrompt = `\n【雲端試算表詞庫】\n` + rules.join('；');
           safeSetStorage('MRT_GLOSSARY_RULES', dynamicGlossaryPrompt);
           safeSetStorage('MRT_GLOSSARY_COUNT', String(rules.length));
           updateGlossaryBadge(rules.length);
@@ -646,7 +667,7 @@
 
         document.getElementById('mic-btn').className = 'relative bg-red-600 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 pulse-effect';
         document.getElementById('mic-icon').className = 'fa-solid fa-stop text-2xl text-white';
-        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓 0.7 秒自動翻譯）';
+        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
 
         startNewSegmentRecorder();
         monitorVoiceActivity();
@@ -694,9 +715,20 @@
       lastVoiceTime = 0;
       peakVolumeInSegment = 0;
 
-      const rec = detectedMimeType
-        ? new MediaRecorder(activeStream, { mimeType: detectedMimeType })
-        : new MediaRecorder(activeStream);
+      // 使用 24kbps 語音位元率，大幅縮小音檔體積並加快上傳與辨識速度
+      const recOptions = { audioBitsPerSecond: 24000 };
+      if (detectedMimeType) {
+        recOptions.mimeType = detectedMimeType;
+      }
+
+      let rec;
+      try {
+        rec = new MediaRecorder(activeStream, recOptions);
+      } catch (e) {
+        rec = detectedMimeType
+          ? new MediaRecorder(activeStream, { mimeType: detectedMimeType })
+          : new MediaRecorder(activeStream);
+      }
       const cleanMime = ((rec.mimeType || detectedMimeType || 'audio/mp4').split(';')[0]).trim();
 
       rec.ondataavailable = (e) => {
@@ -717,12 +749,12 @@
 
         if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && peakVol >= (dynamicThreshold + 2) && chunksCopy.length > 0) {
           const blob = new Blob(chunksCopy, { type: cleanMime });
-          if (blob.size >= 800) {
+          if (blob.size >= 500) {
             const reader = new FileReader();
             reader.onloadend = () => {
               const resultStr = String(reader.result || '');
               const base64Audio = resultStr.includes(',') ? resultStr.split(',')[1] : '';
-              if (base64Audio && base64Audio.length > 100) {
+              if (base64Audio && base64Audio.length > 80) {
                 processDirectGemini({ base64Audio, mimeType: cleanMime });
               }
             };
@@ -777,7 +809,7 @@
 
         if (silenceElapsed >= SILENCE_DURATION_MS || totalElapsed >= MAX_SEGMENT_MS) {
           isSegmentRecording = false;
-          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓 0.7 秒自動翻譯）';
+          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
           try {
             currentRecorder.stop();
           } catch (e) {}
@@ -834,7 +866,7 @@
       if (emptyHint) emptyHint.remove();
 
       const msgId = 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-      appendCard(msgId, 'pending', textInput || '🎙️ 極速翻譯中...', '請稍候...', '處理中');
+      appendCard(msgId, 'pending', textInput || '🎙️ 極速辨識中...', '請稍候...', '處理中');
 
       const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
 
@@ -845,7 +877,7 @@
       const userParts = textInput
         ? [{ text: `車站：${currentStation}。${langDirective}\n內容：${textInput}` }]
         : [
-            { text: `車站：${currentStation}。${langDirective}（殘缺無站名問路回傳 ignore；「不客氣」只翻禮貌回應不加午安）` },
+            { text: `車站：${currentStation}。${langDirective}（注意辨識日文「九份 きゅうふん」、十分、夜市等觀光景點；殘缺無地點問路回傳 ignore）` },
             { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
           ];
 
@@ -890,8 +922,8 @@
               lastStatusCode = res.status;
               lastErrMsg = data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`;
               if (res.status === 503 || res.status === 429) {
-                updateCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '雲端尖峰忙碌，自動重試中...', '重試中');
-                await sleep(400);
+                // 150ms 極速無感切換下一個備援模型，減少卡在「雲端忙碌中」的體感時間
+                await sleep(150);
               }
             }
           } catch (err) {
@@ -900,7 +932,8 @@
         }
         if (parsed) break;
         if (lastStatusCode === 503 || lastStatusCode === 429) {
-          await sleep(800);
+          updateCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '切換備援線路中...', '重試中');
+          await sleep(400);
         } else {
           break;
         }
