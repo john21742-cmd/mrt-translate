@@ -29,12 +29,19 @@
     .safe-bottom {
       padding-bottom: max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem));
     }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
 <body class="text-slate-100 flex flex-col h-[100dvh] overflow-hidden">
 
   <!-- 頂部狀態列 -->
-  <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 shrink-0 z-40 backdrop-blur-md">
+  <header class="bg-slate-900/95 border-b border-slate-800 px-3.5 py-2.5 shrink-0 z-40 backdrop-blur-md">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0 flex-1">
         <span class="text-red-500 text-lg shrink-0"><i class="fa-solid fa-location-dot"></i></span>
@@ -45,28 +52,28 @@
         <input type="text" id="inline-station-input" placeholder="輸入車站名稱..." onblur="finishInlineStationEdit()" onkeydown="handleInlineStationKey(event)" class="hidden w-full max-w-[200px] bg-slate-950 border border-sky-500 rounded-lg px-2.5 py-1 text-sm font-bold text-slate-100 focus:outline-none">
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" onclick="toggleTextInput()" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-2.5 py-1.5 rounded-full border border-slate-700">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" title="點擊立即同步雲端詞庫" class="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-1 rounded-lg shrink-0 active:scale-95 transition-all">
+          <i class="fa-solid fa-book"></i> 內建詞庫
+        </button>
+        <button type="button" onclick="toggleTextInput()" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-2.5 py-1 rounded-full border border-slate-700">
           <i class="fa-solid fa-keyboard"></i> 文字
         </button>
-        <button type="button" onclick="clearChat()" class="text-xs bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 px-2.5 py-1.5 rounded-full transition-all">
+        <button type="button" onclick="clearChat()" class="text-xs bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 px-2.5 py-1 rounded-full transition-all">
           清除
         </button>
       </div>
     </div>
 
-    <!-- 語系快速切換列（解決日文自動判斷較久問題） -->
-    <div class="flex items-center justify-between mt-2.5 gap-1.5 text-xs">
-      <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-lg border border-slate-700/60 overflow-x-auto">
-        <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2 py-1 rounded font-bold bg-amber-500 text-slate-950 shrink-0 transition-all">自動</button>
-        <button type="button" onclick="setTargetLang('英文')" id="lang-btn-en" class="px-2 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">英文</button>
-        <button type="button" onclick="setTargetLang('日文')" id="lang-btn-ja" class="px-2 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">日文</button>
-        <button type="button" onclick="setTargetLang('韓文')" id="lang-btn-ko" class="px-2 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">韓文</button>
-      </div>
-
-      <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" title="點擊立即同步雲端詞庫" class="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-1.5 rounded-lg shrink-0 active:scale-95 transition-all">
-        <i class="fa-solid fa-book"></i> 內建詞庫
-      </button>
+    <!-- 多語系快速切換列（支援自動、英文、日文、韓文、印尼文、泰文、越南文） -->
+    <div class="flex items-center gap-1 mt-2 bg-slate-800/80 p-1 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar text-xs">
+      <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2.5 py-1 rounded font-bold bg-amber-500 text-slate-950 shrink-0 transition-all">自動</button>
+      <button type="button" onclick="setTargetLang('英文')" id="lang-btn-en" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">英文</button>
+      <button type="button" onclick="setTargetLang('日文')" id="lang-btn-ja" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">日文</button>
+      <button type="button" onclick="setTargetLang('韓文')" id="lang-btn-ko" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">韓文</button>
+      <button type="button" onclick="setTargetLang('印尼文')" id="lang-btn-id" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">印尼文</button>
+      <button type="button" onclick="setTargetLang('泰文')" id="lang-btn-th" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">泰文</button>
+      <button type="button" onclick="setTargetLang('越南文')" id="lang-btn-vi" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">越南文</button>
     </div>
   </header>
 
@@ -108,13 +115,13 @@
     </div>
   </div>
 
-  <!-- 對話大字顯示區 -->
+  <!-- 對話雙語大字顯示區 -->
   <main id="chat-box" class="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-3">
     <div id="chat-list" class="min-h-full flex flex-col justify-end space-y-3.5">
       <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
         <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
         <p class="font-medium text-slate-300 text-sm">連續雙向自動翻譯已就緒</p>
-        <p class="text-xs text-slate-500">遇到日本或韓國旅客時，點一下上方「日文／韓文」可免偵測秒速翻譯</p>
+        <p class="text-xs text-slate-500">上方可一鍵切換英／日／韓／印尼／泰／越南文，畫面同步顯示雙語對照</p>
       </div>
     </div>
   </main>
@@ -151,29 +158,35 @@
   <script>
     const DEFAULT_GLOSSARY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3JNLIE4JXreGtJk-aKu-4Ijmp56s5taAGqNunqqKY4ppjUY3vpBjIDbAbA65HYvYVpjJS0jpbFRiu/pub?gid=0&single=true&output=csv';
 
-    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）極速雙向口譯員。忠實逐字轉寫與直譯，輸出純 JSON（勿加 \`\`\`json）：
+    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）極速多語雙向口譯員（支援繁體中文與英文、日文、韓文、印尼文 Bahasa Indonesia、泰文 ภาษาไทย、越南文 Tiếng Việt 互譯）。
+請嚴格忠實逐字轉寫與直譯，輸出純 JSON（勿加 \`\`\`json）：
 
 【最高優先鐵則】
-1. 殘缺問路句不腦補：若音訊只有 "How to get to"、"Where is"、"I want to go to" 或日文「〜に行きたいんですが」開頭，後面沒有任何站名或地點，role 設為 "ignore"，嚴禁自動猜測成 101 站。
-2. 單句獨立直譯，不附加問候語：講「不客氣」只翻 You're welcome! / どういたしまして / 천만에요，絕不可多加「午安」；講「午安」只翻 Good afternoon! / こんにちは / 안녕하세요，絕不可誤聽成「五萬」。
+1. 殘缺問路句不腦補：若音訊只有 "How to get to"、"Where is"、"I want to go to" 或外語開頭，後面沒有任何站名或地點，role 設為 "ignore"，嚴禁自動猜測成 101 站。
+2. 單句獨立直譯，不附加問候語：
+   - 不客氣 = You're welcome! / どういたしまして / 천만에요 / Sama-sama! / ไม่เป็นไรครับ (ค่ะ) / Không có gì!（絕不可誤聽成「不用出站」，也不可多加「午安」）
+   - 午安 = Good afternoon! / こんにちは / 안녕하세요 / Selamat siang! / สวัสดีตอนบ่าย / Chào buổi chiều!（絕不可誤聽成「五萬」）
 3. 乘車站數精準聽辨（1～10站）：嚴禁自行推算成具體站名，務必聽準數字（「坐5站」≠「坐2站」）：
-   - 坐1~10站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요
-   - 不用出站 = No need to exit the gate / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승
-4. 高頻易混淆詞彙：
+   - 坐 N 站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요 / Naik kereta N stasiun / นั่งรถไฟไป N สถานี / Đi tàu N trạm
+   - 不用出站 = No need to exit the gate / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승 / Tidak perlu keluar gerbang / ไม่ต้องออกจากประตู / Không cần ra khỏi cổng
+4. 高頻捷運詞彙多語標準對照：
    - 101站 / 台北101/世貿站 = Taipei 101/World Trade Center Station（僅聽到 101/世貿時使用）
    - 西門站 = Ximen Station；中山站 = Zhongshan Station；芝山站 = Zhishan Station；淡水站 = Tamsui Station
-   - 樓梯 = Stairs；電扶梯 = Escalator；電梯 = Elevator
-   - 第一~四月台 = Platform 1~4；地下一/二樓 = B1 / B2
-   - 悠遊卡 = EasyCard；單程票 = Single Journey Token / One-way ticket；加值機 = Ticket Add-Value Machine
+   - 樓梯 = Stairs / 階段 / 계단 / Tangga / บันได / Cầu thang
+   - 電扶梯 = Escalator / エスカレーター / 에스컬레이터 / Eskalator / บันไดเลื่อน / Thang cuốn
+   - 電梯 = Elevator / エレベーター / 엘리베이터 / Lift / ลิฟต์ / Thang máy
+   - 第一~四月台 = Platform 1~4 / 1~4番線 / 1~4번 승강장 / Peron 1~4 / ชานชาลาที่ 1~4 / Sân ga số 1~4
+   - 悠遊卡 = EasyCard / 悠遊カード / 이지카드 / Kartu EasyCard / บัตร EasyCard / Thẻ EasyCard
+   - 單程票 = Single Journey Token / 片道乗車券 / 일회용 교통카드 / Tiket sekali jalan / เหรียญโดยสารเที่ยวเดียว / Vé một lượt
+   - 加值機 = Ticket Add-Value Machine / チャージ機 / 충전기 / Mesin isi ulang kartu / ตู้เติมเงินบัตร / Máy nạp tiền thẻ
    - 英文問票價 ("How much is a single ticket / EasyCard?") 判為 passenger；雙向台幣金額忠實轉寫數字。
-5. 語言判斷：
-   - 外語（英文、日文、韓文、越南文、印尼文、泰文、粵語等）=> role: "passenger"，original 寫外語原文，translated 譯成台灣繁體中文。
-   - 繁體中文 / 國語 => role: "staff"，original 寫中文原文，translated 譯成目標旅客外語。
+5. 雙語輸出規則：
+   - 外語（英文、日文、韓文、印尼文、泰文、越南文等）=> role: "passenger"，original 寫該外語原文（泰文用泰文字母、越南文帶完整聲調符號、印尼文用標準印尼語），translated 譯成台灣繁體中文。
+   - 繁體中文 / 國語 => role: "staff"，original 寫台灣繁體中文原文，translated 譯成目標旅客外語（確保目標外語文字完整正確）。
    - 純雜音或無意義氣音 => role: "ignore"。`;
 
     const JSON_FOOTER_PROMPT = `\n輸出 JSON：{"role":"passenger|staff|ignore","detected_lang":"語言","original":"原文","translated":"譯文"}`;
 
-    // 優化停頓等待時間為 700ms，加快斷句反應速度
     const SILENCE_DURATION_MS = 700;
     const MIN_SPEECH_MS = 160;
     const MAX_SEGMENT_MS = 14000;
@@ -196,7 +209,7 @@
     let hasDetectedSpeech = false;
     let detectedMimeType = 'audio/mp4';
 
-    // lockedTargetLang: 'auto' | '英文' | '日文' | '韓文'
+    // lockedTargetLang: 'auto' | '英文' | '日文' | '韓文' | '印尼文' | '泰文' | '越南文'
     let lockedTargetLang = 'auto';
     let lastPassengerLang = '英文';
     let cachedModels = null;
@@ -223,22 +236,25 @@
         'auto': 'lang-btn-auto',
         '英文': 'lang-btn-en',
         '日文': 'lang-btn-ja',
-        '韓文': 'lang-btn-ko'
+        '韓文': 'lang-btn-ko',
+        '印尼文': 'lang-btn-id',
+        '泰文': 'lang-btn-th',
+        '越南文': 'lang-btn-vi'
       };
       Object.entries(map).forEach(([key, id]) => {
         const el = document.getElementById(id);
         if (!el) return;
         if (key === lang) {
-          el.className = 'px-2 py-1 rounded font-bold bg-amber-500 text-slate-950 shrink-0 transition-all';
+          el.className = 'px-2.5 py-1 rounded font-bold bg-amber-500 text-slate-950 shrink-0 transition-all';
         } else {
-          el.className = 'px-2 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all';
+          el.className = 'px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all';
         }
       });
 
       if (lang === 'auto') {
         showToast('🔄 已切回「自動偵測旅客語系」');
       } else {
-        showToast(`⚡ 已鎖定「${lang} ⇄ 繁體中文」極速模式`);
+        showToast(`⚡ 已鎖定「${lang} ⇄ 繁體中文」雙語對照模式`);
       }
     }
 
@@ -469,7 +485,6 @@
         for (let i = 1; i < rows.length; i++) {
           const [zh, en, ja, ko] = rows[i];
           if (!zh) continue;
-          // 精簡格式以減少 token 數量、加快 AI 回應速度
           const parts = [];
           if (en) parts.push(`英:${en}`);
           if (ja) parts.push(`日:${ja}`);
@@ -795,10 +810,9 @@
 
       const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
 
-      // 若已手動點選日文/英文/韓文按鈕，直接告知模型固定雙向語言，大幅縮短日文語言判斷延遲
       const langDirective = lockedTargetLang !== 'auto'
-        ? `【已鎖定雙向語系：${lockedTargetLang} ⇄ 台灣繁體中文】只需判斷說話者講的是「${lockedTargetLang}（role=passenger）」還是「繁體中文（role=staff）」並立即直譯，無需猜測其他語言！`
-        : `目前旅客外語為「${lastPassengerLang}」，自動判斷外語或繁體中文並直譯。`;
+        ? `【已鎖定雙向語系：${lockedTargetLang} ⇄ 台灣繁體中文】只需判斷說話者講的是「${lockedTargetLang}（role=passenger，original寫${lockedTargetLang}原文，translated譯成台灣繁體中文）」還是「台灣繁體中文（role=staff，original寫繁體中文原文，translated譯成${lockedTargetLang}）」！`
+        : `目前旅客外語為「${lastPassengerLang}」，自動判斷外語或繁體中文並雙向直譯。`;
 
       const userParts = textInput
         ? [{ text: `車站：${currentStation}。${langDirective}\n內容：${textInput}` }]
@@ -898,7 +912,7 @@
         parsed.role,
         parsed.original || textInput || '',
         parsed.translated,
-        parsed.role === 'passenger' ? displayLang : `回覆 ${lastPassengerLang}`
+        parsed.role === 'passenger' ? `${displayLang} ⇄ 中文` : `中文 ⇄ ${lastPassengerLang}`
       );
     }
 
@@ -922,7 +936,7 @@
       wrap.innerHTML = `
         <div class="text-[11px] text-slate-400 px-1 flex items-center gap-1.5">
           ${isPassenger
-            ? `<span class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>旅客</span>`
+            ? `<span class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>旅客發言</span>`
             : `<span class="bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>捷運服務</span>`
           }
         </div>
@@ -933,8 +947,8 @@
               ? 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/60'
               : 'bg-sky-800/90 text-white rounded-tr-none border border-sky-600/50'
         }">
-          <div class="text-xs opacity-75 mb-1.5">${escapeHtml(original)}</div>
-          <div class="text-xl font-bold leading-snug ${isPassenger ? 'text-sky-300' : 'text-amber-200'}">
+          <div class="text-sm text-slate-200/90 font-medium mb-1.5 leading-snug">${escapeHtml(original)}</div>
+          <div class="border-t border-white/10 pt-1.5 text-xl font-bold leading-snug ${isPassenger ? 'text-sky-300' : 'text-amber-200'}">
             ${escapeHtml(translated)}
           </div>
         </div>
