@@ -55,12 +55,16 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-between mt-2.5 gap-2 text-xs">
-      <div class="flex items-center gap-1.5 bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-700/60 flex-1">
-        <span class="text-slate-400 shrink-0">旅客語系：</span>
-        <span id="detected-lang-label" class="text-amber-400 font-bold truncate">自動偵測 (預設英文)</span>
+    <!-- 語系快速切換列（解決日文自動判斷較久問題） -->
+    <div class="flex items-center justify-between mt-2.5 gap-1.5 text-xs">
+      <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-lg border border-slate-700/60 overflow-x-auto">
+        <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2 py-1 rounded font-bold bg-amber-500 text-slate-950 shrink-0 transition-all">自動</button>
+        <button type="button" onclick="setTargetLang('英文')" id="lang-btn-en" class="px-2 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">英文</button>
+        <button type="button" onclick="setTargetLang('日文')" id="lang-btn-ja" class="px-2 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">日文</button>
+        <button type="button" onclick="setTargetLang('韓文')" id="lang-btn-ko" class="px-2 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">韓文</button>
       </div>
-      <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" title="點擊立即同步雲端詞庫" class="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2.5 py-1.5 rounded-lg shrink-0 active:scale-95 transition-all">
+
+      <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" title="點擊立即同步雲端詞庫" class="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-1.5 rounded-lg shrink-0 active:scale-95 transition-all">
         <i class="fa-solid fa-book"></i> 內建詞庫
       </button>
     </div>
@@ -110,7 +114,7 @@
       <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
         <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
         <p class="font-medium text-slate-300 text-sm">連續雙向自動翻譯已就緒</p>
-        <p class="text-xs text-slate-500">按一次麥克風啟動後，雙方可直接輪流講話，最新翻譯永遠停留在最下方</p>
+        <p class="text-xs text-slate-500">遇到日本或韓國旅客時，點一下上方「日文／韓文」可免偵測秒速翻譯</p>
       </div>
     </div>
   </main>
@@ -147,108 +151,32 @@
   <script>
     const DEFAULT_GLOSSARY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3JNLIE4JXreGtJk-aKu-4Ijmp56s5taAGqNunqqKY4ppjUY3vpBjIDbAbA65HYvYVpjJS0jpbFRiu/pub?gid=0&single=true&output=csv';
 
-    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）專業雙向口譯員。
-請嚴格依據音訊中「實際聽到的語音」進行忠實逐字轉寫與直譯，輸出純 JSON（不要包含 \`\`\`json 標記）：
+    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）極速雙向口譯員。忠實逐字轉寫與直譯，輸出純 JSON（勿加 \`\`\`json）：
 
-【防腦補、防殘缺句猜測與單句獨立翻譯鐵則（最高優先）】
-1. 嚴禁對未講完的殘缺問路句腦補任何站名（特別禁止自動補上 101 站）：
-   - 如果音訊裡只有 "How to get to"、"How do I get to"、"Where is"、"I want to go to" 等開頭，後面沒有清楚說出任何目的地或站名，必須直接將 role 設為 "ignore"（靜默忽略）。
-   - 絕對禁止在沒有聽到 "101" 的情況下，把孤立的 "How to get to" 自動猜測或補全成「請問如何前往101站」或 Taipei 101 Station。
-2. 單句獨立直譯，嚴禁自行附加未說出口的問候語：
-   - 說話者只講「不客氣」時，original 只能輸出「不客氣」，translated 只能輸出 "You're welcome!"（日文 "どういたしまして" / 韓文 "천만에요"），絕對禁止在前面或後面自行多加 "Good afternoon!"（午安）或任何多餘句子。
-   - 只有當音訊裡確實清楚聽到「午安」時，才單獨輸出 original: "午安"、translated: "Good afternoon!"（嚴禁把「午安」誤聽成金額「五萬」）。
+【最高優先鐵則】
+1. 殘缺問路句不腦補：若音訊只有 "How to get to"、"Where is"、"I want to go to" 或日文「〜に行きたいんですが」開頭，後面沒有任何站名或地點，role 設為 "ignore"，嚴禁自動猜測成 101 站。
+2. 單句獨立直譯，不附加問候語：講「不客氣」只翻 You're welcome! / どういたしまして / 천만에요，絕不可多加「午安」；講「午安」只翻 Good afternoon! / こんにちは / 안녕하세요，絕不可誤聽成「五萬」。
+3. 乘車站數精準聽辨（1～10站）：嚴禁自行推算成具體站名，務必聽準數字（「坐5站」≠「坐2站」）：
+   - 坐1~10站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요
+   - 不用出站 = No need to exit the gate / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승
+4. 高頻易混淆詞彙：
+   - 101站 / 台北101/世貿站 = Taipei 101/World Trade Center Station（僅聽到 101/世貿時使用）
+   - 西門站 = Ximen Station；中山站 = Zhongshan Station；芝山站 = Zhishan Station；淡水站 = Tamsui Station
+   - 樓梯 = Stairs；電扶梯 = Escalator；電梯 = Elevator
+   - 第一~四月台 = Platform 1~4；地下一/二樓 = B1 / B2
+   - 悠遊卡 = EasyCard；單程票 = Single Journey Token / One-way ticket；加值機 = Ticket Add-Value Machine
+   - 英文問票價 ("How much is a single ticket / EasyCard?") 判為 passenger；雙向台幣金額忠實轉寫數字。
+5. 語言判斷：
+   - 外語（英文、日文、韓文、越南文、印尼文、泰文、粵語等）=> role: "passenger"，original 寫外語原文，translated 譯成台灣繁體中文。
+   - 繁體中文 / 國語 => role: "staff"，original 寫中文原文，translated 譯成目標旅客外語。
+   - 純雜音或無意義氣音 => role: "ignore"。`;
 
-【服務人員高頻問候與禮貌用語獨立對照（僅翻譯實際聽到的那一小句，不可合併多句）】
-3. 各自獨立對應：
-   - 不客氣 / 不會 / 別客氣 = You're welcome! / どういたしまして / 천만에요（絕不可誤聽成「不用出站」，也不可附加「午安」）
-   - 午安 = Good afternoon! / こんにちは / 안녕하세요（絕不可誤聽成數字「五萬」）
-   - 早安 = Good morning! / おはようございます / 좋은 아침입니다
-   - 晚安 = Good evening! / こんばんは / 안녕하세요
-   - 你好 / 您好 = Hello! / いらっしゃいませ / 안녕하세요
-   - 謝謝 / 感謝您 = Thank you! / ありがとうございます / 감사합니다
-   - 請慢走 / 祝您旅途愉快 = Have a nice trip! / お気をつけて / 좋은 여행 되세요
-   - 不好意思 / 請稍等一下 = Excuse me, please wait a moment / 少々お待ちください / 잠시만 기다려 주세요
+    const JSON_FOOTER_PROMPT = `\n輸出 JSON：{"role":"passenger|staff|ignore","detected_lang":"語言","original":"原文","translated":"譯文"}`;
 
-【口語乘車指示與站數直譯鐵則（務必精準聽辨數字 1～10）】
-4. 嚴禁自行計算捷運路線或替換成具體站名！且務必仔細聽辨「坐幾站」的實際數字（特別區分「坐5站（wǔ）」≠「坐2站（èr）」≠「坐3站（sān）」）：
-   - 坐1站 / 搭1站 = Take the train for 1 stop / 1駅乗る / 1정거장 가세요
-   - 坐2站 / 搭2站 = Take the train for 2 stops / 2駅乗る / 2정거장 가세요
-   - 坐3站 / 搭3站 = Take the train for 3 stops / 3駅乗る / 3정거장 가세요
-   - 坐4站 / 搭4站 = Take the train for 4 stops / 4駅乗る / 4정거장 가세요
-   - 坐5站 / 搭5站 / 坐五站 = Take the train for 5 stops / 5駅乗る / 5정거장 가세요
-   - 坐6站 / 搭6站 = Take the train for 6 stops / 6駅乗る / 6정거장 가세요
-   - 坐7站 / 搭7站 = Take the train for 7 stops / 7駅乗る / 7정거장 가세요
-   - 坐8站 / 搭8站 = Take the train for 8 stops / 8駅乗る / 8정거장 가세요
-   - 坐9站 / 搭9站 = Take the train for 9 stops / 9駅乗る / 9정거장 가세요
-   - 坐10站 / 搭10站 = Take the train for 10 stops / 10駅乗る / 10정거장 가세요
-   - 坐幾站？ / 還有幾站？ = How many stops? / 何駅ですか？ / 몇 정거장인가요?
-   - 下一站就是 = The next stop is... / 次の駅です / 다음 역입니다
-   - 不用出站 / 站內轉乘 = No need to exit the gate (transfer inside) / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승
-   - 對面月台轉車 = Transfer at the opposite platform / 向かい側のホームで乗り換え / 맞은편 승강장에서 환승
-
-【台北捷運高頻、口語簡稱與易混淆站名精準對照（僅在明確聽到該站名時使用）】
-5. 嚴格依據實際發音區分站名：
-   - 101站 / 台北101站 / 台北101/世貿站 = Taipei 101/World Trade Center Station（僅在明確聽到「101 / 世貿」時才可使用）
-   - 西門站 = Ximen Station（ㄒㄧ ㄇㄣˊ，不可誤聽為中山或芝山）
-   - 中山站 = Zhongshan Station（ㄓㄨㄥ ㄕㄢ）
-   - 芝山站 = Zhishan Station（ㄓ ㄕㄢ）
-   - 台北車站 = Taipei Main Station
-   - 忠孝新生站 = Zhongxiao Xinsheng Station
-   - 忠孝復興站 = Zhongxiao Fuxing Station
-   - 淡水站 = Tamsui Station（ㄉㄢˋ ㄕㄨㄟˇ，不可將「坐幾站」誤聽為淡水站）
-
-【票卡、單程票與雙向金額精準辨識規則】
-6. 單程票英文詢問價格（務必判為 passenger，不可回傳 ignore）：
-   - 聽到 "How much is a single journey token?"、"How much is a one-way ticket?"、"How much is a single ticket?"、"How much is one ticket?" 等詢問票價英文，role 設為 "passenger"，detected_lang 為 "英文"，translated 譯為「請問單程票多少錢？」。
-7. 悠遊卡英文詢問價格：
-   - 嚴禁將英文「How much」音譯成中文字（如「好嘛取」）。聽到 "How much is an EasyCard?" / "How much EasyCard?" 必須轉寫為英文 "How much is an EasyCard?"，role 設為 "passenger"，translated 譯為「請問一張悠遊卡多少錢？」。
-8. 雙向金額與數字：
-   - 旅客用英文念出金額（如 "One thousand dollars" / "One thousand NTD" / "One thousand"），role 設為 "passenger"，translated 譯為「1,000元（一千元）」。
-   - 站務員用中文念出台幣金額（如「一千元 / 1000元」、「一百元 / 100元」），role 設為 "staff"，translated 譯為外語金額（如 "1,000 NTD (One thousand dollars)"）。
-9. 嚴格區分「樓梯（stairs）」、「電扶梯（escalator）」與「電梯（elevator）」：講「下樓梯／走樓梯」必須譯為 go down the stairs / take the stairs，不可替換成電扶梯（escalator）。
-10. 只有當音訊完全沒有清晰人聲（純風聲、背景雜音、或只有未講完目的地的 "How to get to" 殘缺片段）時，才將 role 設為 "ignore"。
-
-【語言判斷與翻譯規則】
-- 如果說話者講的是「任何外語（英文、日文、韓文、越南文、印尼文、泰文、粵語、西班牙文、法文等）」：
-  * role 設為 "passenger"
-  * detected_lang 輸出該外語的繁體中文名稱（如：英文、日文、韓文、越南文）
-  * original 輸出該外語的準確逐字稿（不可混入中文字，不可腦補未說出的站名）
-  * translated 翻譯成自然親切的「台灣繁體中文」
-- 如果說話者講的是「繁體中文 / 國語」：
-  * role 設為 "staff"
-  * detected_lang 維持回傳目前的旅客外語
-  * original 輸出站務人員實際說的台灣繁體中文逐字稿（只寫實際聽到的那句，不可多加其他問候語）
-  * translated 忠實直譯成該旅客外語
-
-【捷運基礎詞庫標準譯名】
-- 樓梯 / 下樓梯 / 上樓梯 = Stairs / Go down the stairs / Go up the stairs / 階段 / 계단
-- 電扶梯 / 手扶梯 = Escalator / エスカレーター / 에스컬레이터
-- 無障礙電梯 / 電梯 = Elevator / エレベーター / 엘리베이터
-- 第一月台 / 1月台 = Platform 1 / 1番線 / 1번 승강장
-- 第二月台 / 2月台 = Platform 2 / 2番線 / 2번 승강장
-- 第三月台 / 3月台 = Platform 3 / 3番線 / 3번 승강장
-- 第四月台 / 4月台 = Platform 4 / 4番線 / 4번 승강장
-- 地下一樓 / B1 = B1 (Basement 1) / 地下1階 / 지하 1층
-- 地下二樓 / B2 = B2 (Basement 2) / 地下2階 / 지하 2층
-- 悠遊卡 = EasyCard / 悠遊カード / 이지카드
-- 一卡通 = iPASS / 一卡通 / 아이패스
-- 單程票 = Single Journey Token / One-way ticket / 片道乗車券 / 일회용 교통카드
-- 加值機 = Ticket Add-Value Machine / チャージ機 / 충전기
-- 旅客詢問處 = Information Counter / 案内所 / 안내소
-- 補票處 = Ticket Adjustment Office / 精算所 / 정산소
-- 博愛座 = Priority Seat / 優先席 / 노약자석
-- 淡水信義線(紅線) = Tamsui-Xinyi Line (Red Line)
-- 板南線(藍線) = Bannan Line (Blue Line)
-- 松山新店線(綠線) = Songshan-Xindian Line (Green Line)
-- 中和新蘆線(橘線) = Zhonghe-Xinlu Line (Orange Line)
-- 文湖線(棕線) = Wenhu Line (Brown Line)`;
-
-    const JSON_FOOTER_PROMPT = `\n\n輸出格式（純 JSON）：
-{"role": "passenger 或 staff 或 ignore", "detected_lang": "語言名稱", "original": "原文逐字稿", "translated": "翻譯結果"}`;
-
-    const SILENCE_DURATION_MS = 1100;
-    const MIN_SPEECH_MS = 180;
-    const MAX_SEGMENT_MS = 15000;
+    // 優化停頓等待時間為 700ms，加快斷句反應速度
+    const SILENCE_DURATION_MS = 700;
+    const MIN_SPEECH_MS = 160;
+    const MAX_SEGMENT_MS = 14000;
 
     let dynamicThreshold = 15;
     let noiseSamples = [];
@@ -268,6 +196,8 @@
     let hasDetectedSpeech = false;
     let detectedMimeType = 'audio/mp4';
 
+    // lockedTargetLang: 'auto' | '英文' | '日文' | '韓文'
+    let lockedTargetLang = 'auto';
     let lastPassengerLang = '英文';
     let cachedModels = null;
     let dynamicGlossaryPrompt = '';
@@ -281,6 +211,35 @@
     }
     function safeRemoveStorage(key) {
       try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    function setTargetLang(lang) {
+      lockedTargetLang = lang;
+      if (lang !== 'auto') {
+        lastPassengerLang = lang;
+      }
+
+      const map = {
+        'auto': 'lang-btn-auto',
+        '英文': 'lang-btn-en',
+        '日文': 'lang-btn-ja',
+        '韓文': 'lang-btn-ko'
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (key === lang) {
+          el.className = 'px-2 py-1 rounded font-bold bg-amber-500 text-slate-950 shrink-0 transition-all';
+        } else {
+          el.className = 'px-2 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all';
+        }
+      });
+
+      if (lang === 'auto') {
+        showToast('🔄 已切回「自動偵測旅客語系」');
+      } else {
+        showToast(`⚡ 已鎖定「${lang} ⇄ 繁體中文」極速模式`);
+      }
     }
 
     function startInlineStationEdit() {
@@ -355,7 +314,7 @@
       textEl.innerText = msg;
       banner.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => banner.classList.add('hidden'), 4500);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 3500);
     }
 
     function initApp() {
@@ -390,11 +349,11 @@
       const badge = document.getElementById('glossary-badge');
       if (!badge) return;
       if (isSyncing) {
-        badge.innerHTML = `<i class="fa-solid fa-rotate fa-spin"></i> 同步中...`;
+        badge.innerHTML = `<i class="fa-solid fa-rotate fa-spin"></i> 同步中`;
         return;
       }
       if (count > 0) {
-        badge.innerHTML = `<i class="fa-solid fa-book"></i> 雲端詞庫 ${count} 筆`;
+        badge.innerHTML = `<i class="fa-solid fa-book"></i> 詞庫 ${count}`;
       } else {
         badge.innerHTML = `<i class="fa-solid fa-book"></i> 內建詞庫`;
       }
@@ -508,23 +467,22 @@
 
         const rules = [];
         for (let i = 1; i < rows.length; i++) {
-          const [zh, en, ja, ko, note] = rows[i];
+          const [zh, en, ja, ko] = rows[i];
           if (!zh) continue;
+          // 精簡格式以減少 token 數量、加快 AI 回應速度
           const parts = [];
-          if (en) parts.push(`英文 ${en}`);
-          if (ja) parts.push(`日文 ${ja}`);
-          if (ko) parts.push(`韓文 ${ko}`);
-          let line = `- ${zh} = ${parts.join(' / ')}`;
-          if (note) line += `（備註：${note}）`;
-          rules.push(line);
+          if (en) parts.push(`英:${en}`);
+          if (ja) parts.push(`日:${ja}`);
+          if (ko) parts.push(`韓:${ko}`);
+          rules.push(`${zh}=${parts.join('/')}`);
         }
 
         if (rules.length > 0) {
-          dynamicGlossaryPrompt = `\n\n【雲端試算表自訂專屬詞庫（僅在實際清楚聽到該地名時適用，嚴禁在未聽到地名時主動猜測）】\n` + rules.join('\n');
+          dynamicGlossaryPrompt = `\n【專有名詞詞庫（僅聽到該詞時套用）】\n` + rules.join('；');
           safeSetStorage('MRT_GLOSSARY_RULES', dynamicGlossaryPrompt);
           safeSetStorage('MRT_GLOSSARY_COUNT', String(rules.length));
           updateGlossaryBadge(rules.length);
-          const okMsg = `✅ 雲端詞庫同步成功！共載入 ${rules.length} 筆專有名詞`;
+          const okMsg = `✅ 雲端詞庫同步成功（${rules.length} 筆）`;
           if (detailEl) detailEl.innerText = okMsg;
           if (showNotice) showToast(okMsg);
         } else {
@@ -621,10 +579,10 @@
         activeStream = stream;
 
         if (typeof MediaRecorder.isTypeSupported === 'function') {
-          if (MediaRecorder.isTypeSupported('audio/mp4')) {
-            detectedMimeType = 'audio/mp4';
-          } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
             detectedMimeType = 'audio/webm;codecs=opus';
+          } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+            detectedMimeType = 'audio/mp4';
           } else if (MediaRecorder.isTypeSupported('audio/webm')) {
             detectedMimeType = 'audio/webm';
           }
@@ -645,7 +603,7 @@
 
         document.getElementById('mic-btn').className = 'relative bg-red-600 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 pulse-effect';
         document.getElementById('mic-icon').className = 'fa-solid fa-stop text-2xl text-white';
-        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
+        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓 0.7 秒自動翻譯）';
 
         startNewSegmentRecorder();
         monitorVoiceActivity();
@@ -776,7 +734,7 @@
 
         if (silenceElapsed >= SILENCE_DURATION_MS || totalElapsed >= MAX_SEGMENT_MS) {
           isSegmentRecording = false;
-          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
+          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓 0.7 秒自動翻譯）';
           try {
             currentRecorder.stop();
           } catch (e) {}
@@ -833,14 +791,19 @@
       if (emptyHint) emptyHint.remove();
 
       const msgId = 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-      appendCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '正在翻譯...', '處理中');
+      appendCard(msgId, 'pending', textInput || '🎙️ 極速翻譯中...', '請稍候...', '處理中');
 
       const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
 
+      // 若已手動點選日文/英文/韓文按鈕，直接告知模型固定雙向語言，大幅縮短日文語言判斷延遲
+      const langDirective = lockedTargetLang !== 'auto'
+        ? `【已鎖定雙向語系：${lockedTargetLang} ⇄ 台灣繁體中文】只需判斷說話者講的是「${lockedTargetLang}（role=passenger）」還是「繁體中文（role=staff）」並立即直譯，無需猜測其他語言！`
+        : `目前旅客外語為「${lastPassengerLang}」，自動判斷外語或繁體中文並直譯。`;
+
       const userParts = textInput
-        ? [{ text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實直譯：\n${textInput}` }]
+        ? [{ text: `車站：${currentStation}。${langDirective}\n內容：${textInput}` }]
         : [
-            { text: `目前服務車站為「${currentStation}」，記憶的旅客外語為「${lastPassengerLang}」。請忠實聆聽音訊並直譯輸出 JSON。嚴格規則：(1)若只聽到 "How to get to" 卻沒有說出任何站名，必須回傳 ignore，絕不可腦補成 101 站；(2)講「不客氣」只翻 You're welcome!，絕不可多加「午安」。` },
+            { text: `車站：${currentStation}。${langDirective}（殘缺無站名問路回傳 ignore；「不客氣」只翻禮貌回應不加午安）` },
             { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
           ];
 
@@ -886,7 +849,7 @@
               lastErrMsg = data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`;
               if (res.status === 503 || res.status === 429) {
                 updateCard(msgId, 'pending', textInput || '🎙️ 辨識語音中...', '雲端尖峰忙碌，自動重試中...', '重試中');
-                await sleep(500);
+                await sleep(400);
               }
             }
           } catch (err) {
@@ -895,7 +858,7 @@
         }
         if (parsed) break;
         if (lastStatusCode === 503 || lastStatusCode === 429) {
-          await sleep(1000);
+          await sleep(800);
         } else {
           break;
         }
@@ -920,17 +883,22 @@
         return;
       }
 
-      if (parsed.role === 'passenger' && parsed.detected_lang) {
-        lastPassengerLang = parsed.detected_lang;
-        document.getElementById('detected-lang-label').innerText = lastPassengerLang;
+      if (parsed.role === 'passenger') {
+        if (lockedTargetLang !== 'auto') {
+          lastPassengerLang = lockedTargetLang;
+        } else if (parsed.detected_lang) {
+          lastPassengerLang = parsed.detected_lang;
+        }
       }
+
+      const displayLang = lockedTargetLang !== 'auto' ? lockedTargetLang : (parsed.detected_lang || lastPassengerLang);
 
       updateCard(
         msgId,
         parsed.role,
         parsed.original || textInput || '',
         parsed.translated,
-        parsed.role === 'passenger' ? parsed.detected_lang : `回覆 ${lastPassengerLang}`
+        parsed.role === 'passenger' ? displayLang : `回覆 ${lastPassengerLang}`
       );
     }
 
