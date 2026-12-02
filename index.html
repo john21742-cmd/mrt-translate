@@ -65,20 +65,41 @@
       </div>
     </div>
 
-    <!-- 多語系快速切換列（支援自動、英文、日文、韓文、印尼文、泰文、越南文） -->
-    <div class="flex items-center gap-1 mt-2 bg-slate-800/80 p-1 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar text-xs">
-      <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2.5 py-1 rounded font-bold bg-amber-500 text-slate-950 shrink-0 transition-all">自動</button>
-      <button type="button" onclick="setTargetLang('英文')" id="lang-btn-en" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">英文</button>
-      <button type="button" onclick="setTargetLang('日文')" id="lang-btn-ja" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">日文</button>
-      <button type="button" onclick="setTargetLang('韓文')" id="lang-btn-ko" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">韓文</button>
-      <button type="button" onclick="setTargetLang('印尼文')" id="lang-btn-id" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">印尼文</button>
-      <button type="button" onclick="setTargetLang('泰文')" id="lang-btn-th" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">泰文</button>
-      <button type="button" onclick="setTargetLang('越南文')" id="lang-btn-vi" class="px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all">越南文</button>
+    <!-- 雙語快速切換列（中文＋該國母語文字，方便站務員與旅客共同點選） -->
+    <div class="flex items-center gap-1.5 mt-2 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 overflow-x-auto no-scrollbar">
+      <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 shrink-0 transition-all flex flex-col items-center leading-tight">
+        <span class="text-xs">自動</span>
+        <span class="text-[10px] opacity-85">Auto</span>
+      </button>
+      <button type="button" onclick="setTargetLang('英文')" id="lang-btn-en" class="px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight">
+        <span class="text-xs">英文</span>
+        <span class="text-[10px] opacity-75">English</span>
+      </button>
+      <button type="button" onclick="setTargetLang('日文')" id="lang-btn-ja" class="px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight">
+        <span class="text-xs">日文</span>
+        <span class="text-[10px] opacity-75">日本語</span>
+      </button>
+      <button type="button" onclick="setTargetLang('韓文')" id="lang-btn-ko" class="px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight">
+        <span class="text-xs">韓文</span>
+        <span class="text-[10px] opacity-75">한국어</span>
+      </button>
+      <button type="button" onclick="setTargetLang('印尼文')" id="lang-btn-id" class="px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight">
+        <span class="text-xs">印尼文</span>
+        <span class="text-[10px] opacity-75">Bahasa Indonesia</span>
+      </button>
+      <button type="button" onclick="setTargetLang('泰文')" id="lang-btn-th" class="px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight">
+        <span class="text-xs">泰文</span>
+        <span class="text-[10px] opacity-75">ภาษาไทย</span>
+      </button>
+      <button type="button" onclick="setTargetLang('越南文')" id="lang-btn-vi" class="px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight">
+        <span class="text-xs">越南文</span>
+        <span class="text-[10px] opacity-75">Tiếng Việt</span>
+      </button>
     </div>
   </header>
 
   <!-- 頂部訊息橫幅 -->
-  <div id="toast-banner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-800 border border-sky-500/60 text-slate-100 text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-2">
+  <div id="toast-banner" class="hidden fixed top-28 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-800 border border-sky-500/60 text-slate-100 text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-2">
     <span id="toast-text" class="leading-relaxed"></span>
     <button type="button" onclick="document.getElementById('toast-banner').classList.add('hidden')" class="text-slate-400 hover:text-white shrink-0 px-1">✕</button>
   </div>
@@ -121,7 +142,7 @@
       <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
         <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
         <p class="font-medium text-slate-300 text-sm">連續雙向自動翻譯已就緒</p>
-        <p class="text-xs text-slate-500">上方可一鍵切換英／日／韓／印尼／泰／越南文，畫面同步顯示雙語對照</p>
+        <p class="text-xs text-slate-500">上方雙語選單可直接點選旅客母語，對話框同步顯示雙語對照</p>
       </div>
     </div>
   </main>
@@ -209,12 +230,14 @@
     let hasDetectedSpeech = false;
     let detectedMimeType = 'audio/mp4';
 
-    // lockedTargetLang: 'auto' | '英文' | '日文' | '韓文' | '印尼文' | '泰文' | '越南文'
     let lockedTargetLang = 'auto';
     let lastPassengerLang = '英文';
     let cachedModels = null;
     let dynamicGlossaryPrompt = '';
     let toastTimer = null;
+
+    const ACTIVE_LANG_BTN_CLASS = 'px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 shrink-0 transition-all flex flex-col items-center leading-tight';
+    const INACTIVE_LANG_BTN_CLASS = 'px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight';
 
     function safeGetStorage(key) {
       try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -244,17 +267,22 @@
       Object.entries(map).forEach(([key, id]) => {
         const el = document.getElementById(id);
         if (!el) return;
-        if (key === lang) {
-          el.className = 'px-2.5 py-1 rounded font-bold bg-amber-500 text-slate-950 shrink-0 transition-all';
-        } else {
-          el.className = 'px-2.5 py-1 rounded font-semibold text-slate-300 hover:text-white shrink-0 transition-all';
-        }
+        el.className = (key === lang) ? ACTIVE_LANG_BTN_CLASS : INACTIVE_LANG_BTN_CLASS;
       });
 
+      const bilingualLabels = {
+        '英文': '英文 English',
+        '日文': '日文 日本語',
+        '韓文': '韓文 한국어',
+        '印尼文': '印尼文 Bahasa Indonesia',
+        '泰文': '泰文 ภาษาไทย',
+        '越南文': '越南文 Tiếng Việt'
+      };
+
       if (lang === 'auto') {
-        showToast('🔄 已切回「自動偵測旅客語系」');
+        showToast('🔄 已切回「自動偵測 Auto」');
       } else {
-        showToast(`⚡ 已鎖定「${lang} ⇄ 繁體中文」雙語對照模式`);
+        showToast(`⚡ 已鎖定「${bilingualLabels[lang] || lang} ⇄ 繁體中文」`);
       }
     }
 
