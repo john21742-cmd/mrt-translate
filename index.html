@@ -141,8 +141,8 @@
     <div id="chat-list" class="min-h-full flex flex-col justify-end space-y-3.5">
       <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
         <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
-        <p class="font-medium text-slate-300 text-sm">極速高精準雙向翻譯已就緒</p>
-        <p class="text-xs text-slate-500">按一次麥克風啟動後即可連續對話，講完停頓 0.55 秒立即出字</p>
+        <p class="font-medium text-slate-300 text-sm">高精準雙向翻譯已就緒</p>
+        <p class="text-xs text-slate-500">已強化英文與日文問路（如 How to get to Jiufen / 九份）聲學辨識，按一次麥克風即可對話</p>
       </div>
     </div>
   </main>
@@ -179,36 +179,43 @@
   <script>
     const DEFAULT_GLOSSARY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3JNLIE4JXreGtJk-aKu-4Ijmp56s5taAGqNunqqKY4ppjUY3vpBjIDbAbA65HYvYVpjJS0jpbFRiu/pub?gid=0&single=true&output=csv';
 
-    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）高準確率極速雙向口譯員（支援繁體中文與英文、日文、韓文、印尼文 Bahasa Indonesia、泰文 ภาษาไทย、越南文 Tiếng Việt 互譯）。
+    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）高準確率多語雙向口譯員（支援繁體中文與英文、日文、韓文、印尼文 Bahasa Indonesia、泰文 ภาษาไทย、越南文 Tiếng Việt 互譯）。
 忠實逐字轉寫與直譯，輸出純 JSON（勿加 \`\`\`json）：
 
-【核心防誤判鐵則】
-1. 嚴禁將外語音譯成怪異中文字：聽到英文（如 "One way ticket"、"Single ticket"、"EasyCard"、"How much"），role 必為 "passenger"，original 寫英文原文，translated 譯為台灣繁體中文。
-2. 殘缺問路不腦補：僅有 "How to get to"、"Where is"、"I want to go to" 開頭且無任何地點時回傳 role:"ignore"。只要有任何清晰單詞（如 "One way ticket"、"Jiufen"、"九份"、"不客氣"）必須翻譯，不可 ignore。
-3. 單句獨立不附加問候語：
+【核心防誤判與防漏譯鐵則（最高優先）】
+1. **問路句型絕對不可因為地名帶口音就丟棄（嚴禁隨意回傳 ignore）**：
+   - 只要聽到 `"How to get to..."`、`"How do I get to..."`、`"Where is..."`、`"I want to go to..."` 等英文問路句，**務必判定為 `role: "passenger"` 並翻譯出來，絕對禁止回傳 ignore**！
+   - 特別注意台灣中文地名的英文發音諧音：
+     * `"How to get to Jiufen"`（發音常帶出 *Jyo-fen / Ju-fen / Jiu-fen / Chiufen*）=> `original: "How to get to Jiufen?"`，`translated: "請問如何去九份？"`（僅在明確聽到 Jyo-fen / Jiu-fen 相關音節時譯為九份；若後面真的完全沒有任何地名音節，則如實輸出 `original: "How to get to..."`、`translated: "請問如何前往⋯⋯？"`，絕不私自猜測成 101 站）。
+2. **嚴禁將外語音譯成怪異中文字**：
+   - 聽到英文（如 `"One way ticket"`、`"Single ticket"`、`"EasyCard"`、`"How much"`），`role` 必為 `"passenger"`，`original` 寫英文原文，`translated` 譯為台灣繁體中文。
+3. **單句獨立不附加問候語**：
    - 不客氣 = You're welcome! / どういたしまして / 천만에요 / Sama-sama! / ไม่เป็นไรครับ (ค่ะ) / Không có gì!（不誤判成不用出站，不加午安）
    - 午安 = Good afternoon! / こんにちは / 안녕하세요 / Selamat siang! / สวัสดีตอนบ่าย / Chào buổi chiều!（不誤判成五萬）
-4. 熱門景點讀音對照：
-   - 九份 = Jiufen | 日:九份（きゅうふん） | 韓:지우펀 | 泰:จิ่วเฟิ่น | 越:Cửu Phần
-   - 十分 = Shifen | 日:十分（じゅうふん） | 韓:스펀 | 泰:สือเฟิ่น | 越:Thập Phần
+4. **熱門景點中英日韓讀音對照**：
+   - 九份 / 九份老街 = Jiufen (Jyo-fen / Ju-fen) | 日:九份（きゅうふん） | 韓:지우펀 | 泰:จิ่วเฟิ่น | 越:Cửu Phần
+   - 十分 / 十分老街 = Shifen (Shr-fen) | 日:十分（じゅうふん） | 韓:스펀 | 泰:สือเฟิ่น | 越:Thập Phần
    - 平溪 = Pingxi / 平渓（へいけい）；野柳 = Yehliu / 野柳（やりゅう）；淡水 = Tamsui / 淡水（たんすい）；瑞芳 = Ruifang / 瑞芳（ずいほう）
    - 士林夜市 = Shilin Night Market / 士林夜市（しりんよいち）；饒河夜市 = Raohe Night Market；寧夏夜市 = Ningxia Night Market
    - 永康街 / 鼎泰豐 = Yongkang Street / Din Tai Fung；西門町 = Ximending / 西門町（せいもんちょう）；台北101 = Taipei 101
    - 故宮博物院 = National Palace Museum；中正紀念堂 = Chiang Kai-shek Memorial Hall；龍山寺 = Longshan Temple
    - 北投溫泉 = Beitou Hot Spring；陽明山 = Yangmingshan；貓空纜車 = Maokong Gondola；象山 = Xiangshan
    - 松山/華山文創園區 = Songshan / Huashan 1914 Creative Park；桃園機場 = Taoyuan Airport / 桃園空港
-5. 乘車站數與設施（1～10站聽準數字，「坐5站」≠「坐2站」，不自行推算站名）：
+5. **乘車站數與設施（1～10站聽準數字，「坐5站」≠「坐2站」，不自行推算站名）**：
    - 坐 N 站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요 / Naik kereta N stasiun / นั่งรถไฟไป N สถานี / Đi tàu N trạm
    - 不用出站 = No need to exit the gate / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승
    - 西門站 = Ximen Station；中山站 = Zhongshan Station；芝山站 = Zhishan Station；淡水站 = Tamsui Station
    - 樓梯 = Stairs；電扶梯 = Escalator；電梯 = Elevator；第1~4月台 = Platform 1~4
    - 悠遊卡 = EasyCard；單程票 / One-way ticket = Single Journey Token (One-way ticket)；加值機 = Ticket Add-Value Machine
-6. 雙語規則：外語 => role:"passenger"（original寫外語原文，translated譯繁體中文）；繁體中文 => role:"staff"（original寫中文原文，translated譯目標外語）；純雜音 => role:"ignore"。`;
+6. **雙語規則**：
+   - 外語 => `role: "passenger"`（`original` 寫外語原文，`translated` 譯繁體中文）。
+   - 繁體中文 => `role: "staff"`（`original` 寫中文原文，`translated` 譯目標外語）。
+   - 只有完全無人聲的純環境雜音 => `role: "ignore"`。`;
 
     const JSON_FOOTER_PROMPT = `\n輸出 JSON：{"role":"passenger|staff|ignore","detected_lang":"語言","original":"原文","translated":"譯文"}`;
 
-    // 極速斷句停頓 550ms（0.55 秒），兼顧完整性與最低延遲
-    const SILENCE_DURATION_MS = 550;
+    // 設為 750ms，避免英文講 "How to get to... Jiufen" 時在中間換氣處被提早切斷
+    const SILENCE_DURATION_MS = 750;
     const MIN_SPEECH_MS = 140;
     const MAX_SEGMENT_MS = 14000;
 
@@ -646,7 +653,7 @@
 
         document.getElementById('mic-btn').className = 'relative bg-red-600 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 pulse-effect';
         document.getElementById('mic-icon').className = 'fa-solid fa-stop text-2xl text-white';
-        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓 0.55 秒極速翻譯）';
+        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
 
         startNewSegmentRecorder();
         monitorVoiceActivity();
@@ -694,7 +701,6 @@
       lastVoiceTime = 0;
       peakVolumeInSegment = 0;
 
-      // 48kbps 黃金語音位元率：兼具英文子音清晰度與極速上傳體積
       const recOptions = { audioBitsPerSecond: 48000 };
       if (detectedMimeType) {
         recOptions.mimeType = detectedMimeType;
@@ -790,7 +796,7 @@
 
         if (silenceElapsed >= SILENCE_DURATION_MS || totalElapsed >= MAX_SEGMENT_MS) {
           isSegmentRecording = false;
-          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓 0.55 秒極速翻譯）';
+          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
           try {
             currentRecorder.stop();
           } catch (e) {}
@@ -813,7 +819,6 @@
 
     async function getActiveCandidateModels(apiKey) {
       if (cachedModels && cachedModels.length > 0) return cachedModels;
-      // 付費層級直連標準版 gemini-3.5-flash（高準確率＋零排隊），lite 與 flash-latest 作為秒切備援
       const defaults = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
       try {
         const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
@@ -848,7 +853,7 @@
       if (emptyHint) emptyHint.remove();
 
       const msgId = 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-      appendCard(msgId, 'pending', textInput || '🎙️ 極速辨識中...', '請稍候...', '處理中');
+      appendCard(msgId, 'pending', textInput || '🎙️ 高精準辨識中...', '請稍候...', '處理中');
 
       const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
 
@@ -859,7 +864,7 @@
       const userParts = textInput
         ? [{ text: `車站：${currentStation}。${langDirective}\n內容：${textInput}` }]
         : [
-            { text: `車站：${currentStation}。${langDirective}（嚴禁將英文音譯成中文字；有清晰單詞必翻，不可隨意 ignore）` },
+            { text: `車站：${currentStation}。${langDirective}（注意辨識英文 "How to get to Jiufen" = 請問如何去九份；任何問路句型都必須翻譯，不可回傳 ignore）` },
             { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
           ];
 
