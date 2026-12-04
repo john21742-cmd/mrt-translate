@@ -23,7 +23,6 @@
     html, body {
       height: 100dvh;
       overflow: hidden;
-      background-color: #0f172a;
       -webkit-tap-highlight-color: transparent;
     }
     .safe-bottom {
@@ -38,35 +37,40 @@
     }
   </style>
 </head>
-<body class="text-slate-100 flex flex-col h-[100dvh] overflow-hidden">
+<body id="app-body" class="bg-slate-900 text-slate-100 flex flex-col h-[100dvh] overflow-hidden transition-colors duration-200">
 
   <!-- 頂部狀態列 -->
-  <header class="bg-slate-900/95 border-b border-slate-800 px-3.5 py-2.5 shrink-0 z-40 backdrop-blur-md">
-    <div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0 flex-1">
-        <span class="text-red-500 text-lg shrink-0"><i class="fa-solid fa-location-dot"></i></span>
-        <button id="station-title-btn" type="button" onclick="startInlineStationEdit()" title="點擊直接修改車站名稱" class="group flex items-center gap-1.5 text-left min-w-0 py-0.5 px-1.5 -ml-1.5 rounded-lg hover:bg-slate-800/80 active:bg-slate-800 transition-colors">
-          <h1 id="station-title" class="font-bold text-base text-slate-100 truncate">台北捷運服務站</h1>
-          <i class="fa-solid fa-pen text-[11px] text-slate-400 group-hover:text-sky-400 shrink-0"></i>
+  <header id="app-header" class="bg-slate-900/95 border-b border-slate-800 px-3 py-2 shrink-0 z-40 backdrop-blur-md transition-colors duration-200">
+    <div class="flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5 min-w-0 flex-1">
+        <span class="text-red-500 text-base shrink-0"><i class="fa-solid fa-location-dot"></i></span>
+        <button id="station-title-btn" type="button" onclick="startInlineStationEdit()" title="點擊直接修改車站名稱" class="group flex items-center gap-1 text-left min-w-0 py-0.5 px-1.5 -ml-1 rounded-lg hover:bg-slate-800/60 transition-colors">
+          <h1 id="station-title" class="font-bold text-sm sm:text-base truncate">台北捷運服務站</h1>
+          <i class="fa-solid fa-pen text-[10px] opacity-60 group-hover:text-sky-400 shrink-0"></i>
         </button>
-        <input type="text" id="inline-station-input" placeholder="輸入車站名稱..." onblur="finishInlineStationEdit()" onkeydown="handleInlineStationKey(event)" class="hidden w-full max-w-[200px] bg-slate-950 border border-sky-500 rounded-lg px-2.5 py-1 text-sm font-bold text-slate-100 focus:outline-none">
+        <input type="text" id="inline-station-input" placeholder="輸入車站名稱..." onblur="finishInlineStationEdit()" onkeydown="handleInlineStationKey(event)" class="hidden w-full max-w-[180px] bg-slate-950 border border-sky-500 rounded-lg px-2 py-1 text-sm font-bold text-slate-100 focus:outline-none">
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" title="點擊立即同步雲端詞庫" class="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-1 rounded-lg shrink-0 active:scale-95 transition-all">
-          <i class="fa-solid fa-book"></i> 內建詞庫
+      <div class="flex items-center gap-1 shrink-0">
+        <!-- 深淺背景切換按鈕 -->
+        <button type="button" onclick="toggleTheme()" id="theme-toggle-btn" title="切換深色／淺色背景視窗" class="text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg shrink-0 active:scale-95 transition-all flex items-center gap-1">
+          <i id="theme-icon" class="fa-solid fa-sun"></i>
+          <span id="theme-label">淺色</span>
         </button>
-        <button type="button" onclick="toggleTextInput()" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-2.5 py-1 rounded-full border border-slate-700">
+        <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" title="點擊立即同步雲端詞庫" class="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-1 rounded-lg shrink-0 active:scale-95 transition-all">
+          <i class="fa-solid fa-book"></i> 詞庫
+        </button>
+        <button type="button" onclick="toggleTextInput()" id="text-toggle-btn" class="text-[11px] bg-slate-800 text-sky-400 px-2 py-1 rounded-lg border border-slate-700 shrink-0">
           <i class="fa-solid fa-keyboard"></i> 文字
         </button>
-        <button type="button" onclick="clearChat()" class="text-xs bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 px-2.5 py-1 rounded-full transition-all">
+        <button type="button" onclick="clearChat()" id="clear-btn" class="text-[11px] bg-slate-800 text-slate-300 px-2 py-1 rounded-lg border border-slate-700 shrink-0 active:scale-95 transition-all">
           清除
         </button>
       </div>
     </div>
 
     <!-- 雙語快速切換列 -->
-    <div class="flex items-center gap-1.5 mt-2 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 overflow-x-auto no-scrollbar">
+    <div id="lang-bar" class="flex items-center gap-1.5 mt-2 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200">
       <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 shrink-0 transition-all flex flex-col items-center leading-tight">
         <span class="text-xs">自動</span>
         <span class="text-[10px] opacity-85">Auto</span>
@@ -101,12 +105,12 @@
   <!-- 頂部訊息橫幅 -->
   <div id="toast-banner" class="hidden fixed top-28 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-800 border border-sky-500/60 text-slate-100 text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-2">
     <span id="toast-text" class="leading-relaxed"></span>
-    <button type="button" onclick="document.getElementById('toast-banner').classList.add('hidden')" class="text-slate-400 hover:text-white shrink-0 px-1">✕</button>
+    <button type="button" onclick="document.getElementById('toast-banner').classList.add('hidden')" class="opacity-70 hover:opacity-100 shrink-0 px-1">✕</button>
   </div>
 
   <!-- 設定遮罩 -->
   <div id="settings-overlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col justify-center px-6 hidden">
-    <div class="max-w-md mx-auto w-full space-y-5">
+    <div class="max-w-md mx-auto w-full space-y-5 text-slate-100">
       <div class="text-center space-y-1.5">
         <div class="text-3xl text-sky-400"><i class="fa-solid fa-sliders"></i></div>
         <h2 class="text-lg font-bold">捷運自動翻譯設定</h2>
@@ -137,18 +141,18 @@
   </div>
 
   <!-- 對話雙語大字顯示區 -->
-  <main id="chat-box" class="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-3">
+  <main id="chat-box" class="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-3 transition-colors duration-200">
     <div id="chat-list" class="min-h-full flex flex-col justify-end space-y-3.5">
       <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
-        <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
-        <p class="font-medium text-slate-300 text-sm">高精準雙向翻譯已就緒</p>
-        <p class="text-xs text-slate-500">已強化英文與日文問路（如 How to get to Jiufen / 九份）聲學辨識，按一次麥克風即可對話</p>
+        <div class="text-4xl opacity-40"><i class="fa-solid fa-comments"></i></div>
+        <p id="empty-title" class="font-medium text-slate-300 text-sm">極速高精準雙向翻譯已就緒</p>
+        <p class="text-xs opacity-75">支援短句極速反應與長句防截斷，右上角可隨時切換深淺背景視窗</p>
       </div>
     </div>
   </main>
 
   <!-- 底部控制區 -->
-  <footer class="bg-slate-900/95 border-t border-slate-800 px-4 pt-3 shrink-0 z-30 backdrop-blur-md safe-bottom">
+  <footer id="app-footer" class="bg-slate-900/95 border-t border-slate-800 px-4 pt-3 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200">
     <div id="manual-input-box" class="max-w-md mx-auto mb-3 hidden">
       <div class="flex gap-2">
         <input type="text" id="manual-text" placeholder="輸入中文或外語直接翻譯..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
@@ -157,7 +161,7 @@
     </div>
 
     <div class="max-w-md mx-auto flex items-center justify-center relative">
-      <button type="button" onclick="toggleSetupMask()" title="設定車站、金鑰與雲端詞庫" class="absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-11 h-11 rounded-full flex items-center justify-center border border-slate-700/60">
+      <button type="button" id="settings-btn" onclick="toggleSetupMask()" title="設定車站、金鑰與雲端詞庫" class="absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-11 h-11 rounded-full flex items-center justify-center border border-slate-700/60 transition-colors">
         <i class="fa-solid fa-cog"></i>
       </button>
 
@@ -179,45 +183,24 @@
   <script>
     const DEFAULT_GLOSSARY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3JNLIE4JXreGtJk-aKu-4Ijmp56s5taAGqNunqqKY4ppjUY3vpBjIDbAbA65HYvYVpjJS0jpbFRiu/pub?gid=0&single=true&output=csv';
 
-    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）高準確率多語雙向口譯員（支援繁體中文與英文、日文、韓文、印尼文 Bahasa Indonesia、泰文 ภาษาไทย、越南文 Tiếng Việt 互譯）。
-忠實逐字轉寫與直譯，輸出純 JSON（勿加 markdown 標記）：
-
-【核心防誤判與防漏譯鐵則（最高優先）】
-1. 問路句型絕對不可因為地名帶口音就丟棄（嚴禁隨意回傳 ignore）：
-   - 只要聽到 "How to get to..."、"How do I get to..."、"Where is..."、"I want to go to..." 等英文問路句，務必判定為 role: "passenger" 並翻譯出來，絕對禁止回傳 ignore！
-   - 特別注意台灣中文地名的英文發音諧音：
-     * "How to get to Jiufen"（發音常帶出 Jyo-fen / Ju-fen / Jiu-fen / Chiufen）=> original: "How to get to Jiufen?"，translated: "請問如何去九份？"（僅在明確聽到 Jyo-fen / Jiu-fen 相關音節時譯為九份；若後面真的完全沒有任何地名音節，則如實輸出 original: "How to get to..."、translated: "請問如何前往⋯⋯？"，絕不私自猜測成 101 站）。
-2. 嚴禁將外語音譯成怪異中文字：
-   - 聽到英文（如 "One way ticket"、"Single ticket"、"EasyCard"、"How much"），role 必為 "passenger"，original 寫英文原文，translated 譯為台灣繁體中文。
-3. 單句獨立不附加問候語：
-   - 不客氣 = You're welcome! / どういたしまして / 천만에요 / Sama-sama! / ไม่เป็นไรครับ (ค่ะ) / Không có gì!（不誤判成不用出站，不加午安）
-   - 午安 = Good afternoon! / こんにちは / 안녕하세요 / Selamat siang! / สวัสดีตอนบ่าย / Chào buổi chiều!（不誤判成五萬）
-4. 熱門景點中英日韓讀音對照：
-   - 九份 / 九份老街 = Jiufen (Jyo-fen / Ju-fen) | 日:九份（きゅうふん） | 韓:지우펀 | 泰:จิ่วเฟิ่น | 越:Cửu Phần
-   - 十分 / 十分老街 = Shifen (Shr-fen) | 日:十分（じゅうふん） | 韓:스펀 | 泰:สือเฟิ่น | 越:Thập Phần
-   - 平溪 = Pingxi / 平渓（へいけい）；野柳 = Yehliu / 野柳（やりゅう）；淡水 = Tamsui / 淡水（たんすい）；瑞芳 = Ruifang / 瑞芳（ずいほう）
-   - 士林夜市 = Shilin Night Market / 士林夜市（しりんよいち）；饒河夜市 = Raohe Night Market；寧夏夜市 = Ningxia Night Market
-   - 永康街 / 鼎泰豐 = Yongkang Street / Din Tai Fung；西門町 = Ximending / 西門町（せいもんちょう）；台北101 = Taipei 101
-   - 故宮博物院 = National Palace Museum；中正紀念堂 = Chiang Kai-shek Memorial Hall；龍山寺 = Longshan Temple
-   - 北投溫泉 = Beitou Hot Spring；陽明山 = Yangmingshan；貓空纜車 = Maokong Gondola；象山 = Xiangshan
-   - 松山/華山文創園區 = Songshan / Huashan 1914 Creative Park；桃園機場 = Taoyuan Airport / 桃園空港
-5. 乘車站數與設施（1～10站聽準數字，「坐5站」≠「坐2站」，不自行推算站名）：
-   - 坐 N 站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요 / Naik kereta N stasiun / นั่งรถไฟไป N สถานี / Đi tàu N trạm
-   - 不用出站 = No need to exit the gate / 改札を出ずに乗り換え / 개찰구를 나가지 않고 환승
-   - 西門站 = Ximen Station；中山站 = Zhongshan Station；芝山站 = Zhishan Station；淡水站 = Tamsui Station
-   - 樓梯 = Stairs；電扶梯 = Escalator；電梯 = Elevator；第1~4月台 = Platform 1~4
-   - 悠遊卡 = EasyCard；單程票 / One-way ticket = Single Journey Token (One-way ticket)；加值機 = Ticket Add-Value Machine
-6. 雙語規則：
-   - 外語 => role: "passenger"（original 寫外語原文，translated 譯繁體中文）。
-   - 繁體中文 => role: "staff"（original 寫中文原文，translated 譯目標外語）。
-   - 只有完全無人聲的純環境雜音 => role: "ignore"。`;
+    // 精簡高密度提示詞，加快模型讀取速度並鎖定高頻地名與問路句型
+    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）極速雙向口譯員（繁體中文 ⇄ 英文/日文/韓文/印尼文/泰文/越南文）。忠實直譯，輸出純 JSON（勿加 markdown 標記）：
+1. 問路必翻不丟棄：聽到 "How to get to..."、"How do I get to..."、"Where is..."、"I want to go to..." 必判為 role:"passenger"，絕不可回傳 ignore。注意諧音：九份 = Jiufen (Jyo-fen / Ju-fen / きゅうふん / 지우펀 / จิ่วเฟิ่น / Cửu Phần)；十分 = Shifen (じゅうふん)；平溪 = Pingxi；野柳 = Yehliu；淡水 = Tamsui；瑞芳 = Ruifang；士林/饒河/寧夏夜市 = Shilin/Raohe/Ningxia Night Market；永康街/鼎泰豐 = Yongkang Street/Din Tai Fung；西門町 = Ximending；台北101 = Taipei 101；故宮 = National Palace Museum；中正紀念堂 = Chiang Kai-shek Memorial Hall；龍山寺 = Longshan Temple；北投溫泉 = Beitou Hot Spring；陽明山 = Yangmingshan；貓空纜車 = Maokong Gondola；象山 = Xiangshan；桃園機場 = Taoyuan Airport。若問路後方真無地點音節，如實譯「請問如何前往⋯⋯？」，不猜測 101。
+2. 嚴禁將外語音譯成怪異中文字：聽到英文（如 "One-way ticket"、"Single ticket"、"EasyCard"、"How much"）original 必寫英文原文，translated 譯為台灣繁體中文。
+3. 單句獨立直譯不加問候語：不客氣 = You're welcome! / どういたしまして / 천만에요 / Sama-sama! / ไม่เป็นไรครับ / Không có gì!；午安 = Good afternoon! / こんにちは / 안녕하세요 / Selamat siang! / สวัสดีตอนบ่าย / Chào buổi chiều!。
+4. 捷運術語與數字（1～10站聽準數字，不推算站名）：坐 N 站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요；不用出站 = No need to exit the gate / 改札を出ずに乗り換え；樓梯 = Stairs；電扶梯 = Escalator；電梯 = Elevator；第1~4月台 = Platform 1~4；悠遊卡 = EasyCard；單程票 = Single Journey Token (One-way ticket)；加值機 = Ticket Add-Value Machine。
+5. 規則：外語 => role:"passenger"（original寫外語原文，translated譯繁體中文）；繁體中文 => role:"staff"（original寫中文原文，translated譯目標外語）；僅純環境無聲雜音 => role:"ignore"。`;
 
     const JSON_FOOTER_PROMPT = `\n輸出 JSON：{"role":"passenger|staff|ignore","detected_lang":"語言","original":"原文","translated":"譯文"}`;
 
-    const SILENCE_DURATION_MS = 750;
-    const MIN_SPEECH_MS = 140;
+    // 動態雙層停頓閾值：短句 550ms 極速送出，長句放寬至 800ms 防止換氣截斷
+    const SHORT_SILENCE_MS = 550;
+    const LONG_SILENCE_MS = 800;
+    const LONG_SPEECH_THRESHOLD_MS = 1500;
+    const MIN_SPEECH_MS = 130;
     const MAX_SEGMENT_MS = 14000;
 
+    let currentTheme = 'dark'; // 'dark' | 'light'
     let dynamicThreshold = 14;
     let lastQuietCheckTime = 0;
 
@@ -232,7 +215,6 @@
     let segmentChunks = [];
     let speechStartTime = 0;
     let lastVoiceTime = 0;
-    let peakVolumeInSegment = 0;
     let hasDetectedSpeech = false;
     let detectedMimeType = 'audio/mp4';
 
@@ -241,9 +223,6 @@
     let cachedModels = null;
     let dynamicGlossaryPrompt = '';
     let toastTimer = null;
-
-    const ACTIVE_LANG_BTN_CLASS = 'px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 shrink-0 transition-all flex flex-col items-center leading-tight';
-    const INACTIVE_LANG_BTN_CLASS = 'px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight';
 
     function safeGetStorage(key) {
       try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -255,11 +234,69 @@
       try { localStorage.removeItem(key); } catch (e) {}
     }
 
-    function setTargetLang(lang) {
-      lockedTargetLang = lang;
-      if (lang !== 'auto') {
-        lastPassengerLang = lang;
+    function applyTheme(theme) {
+      currentTheme = theme;
+      safeSetStorage('MRT_THEME', theme);
+      const isLight = theme === 'light';
+
+      const body = document.getElementById('app-body');
+      const header = document.getElementById('app-header');
+      const footer = document.getElementById('app-footer');
+      const langBar = document.getElementById('lang-bar');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeLabel = document.getElementById('theme-label');
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      const textBtn = document.getElementById('text-toggle-btn');
+      const clearBtn = document.getElementById('clear-btn');
+      const settingsBtn = document.getElementById('settings-btn');
+      const emptyTitle = document.getElementById('empty-title');
+      const statusHint = document.getElementById('status-hint');
+
+      if (isLight) {
+        body.className = 'bg-slate-100 text-slate-900 flex flex-col h-[100dvh] overflow-hidden transition-colors duration-200';
+        header.className = 'bg-white/95 border-b border-slate-200 px-3 py-2 shrink-0 z-40 backdrop-blur-md transition-colors duration-200 shadow-sm';
+        footer.className = 'bg-white/95 border-t border-slate-200 px-4 pt-3 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200';
+        langBar.className = 'flex items-center gap-1.5 mt-2 bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto no-scrollbar transition-colors duration-200';
+        if (themeIcon) themeIcon.className = 'fa-solid fa-moon';
+        if (themeLabel) themeLabel.innerText = '深色';
+        if (themeBtn) themeBtn.className = 'text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg shrink-0 active:scale-95 transition-all flex items-center gap-1';
+        if (textBtn) textBtn.className = 'text-[11px] bg-sky-50 text-sky-700 px-2 py-1 rounded-lg border border-sky-200 shrink-0 font-semibold';
+        if (clearBtn) clearBtn.className = 'text-[11px] bg-slate-100 text-slate-700 px-2 py-1 rounded-lg border border-slate-300 shrink-0 active:scale-95 transition-all font-semibold';
+        if (settingsBtn) settingsBtn.className = 'absolute left-2 bg-slate-100 text-slate-600 hover:text-slate-900 w-11 h-11 rounded-full flex items-center justify-center border border-slate-300 transition-colors';
+        if (emptyTitle) emptyTitle.className = 'font-bold text-slate-700 text-sm';
+        if (statusHint) statusHint.className = 'text-center text-xs font-semibold text-slate-600 mt-2';
+      } else {
+        body.className = 'bg-slate-900 text-slate-100 flex flex-col h-[100dvh] overflow-hidden transition-colors duration-200';
+        header.className = 'bg-slate-900/95 border-b border-slate-800 px-3 py-2 shrink-0 z-40 backdrop-blur-md transition-colors duration-200';
+        footer.className = 'bg-slate-900/95 border-t border-slate-800 px-4 pt-3 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200';
+        langBar.className = 'flex items-center gap-1.5 mt-2 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200';
+        if (themeIcon) themeIcon.className = 'fa-solid fa-sun';
+        if (themeLabel) themeLabel.innerText = '淺色';
+        if (themeBtn) themeBtn.className = 'text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg shrink-0 active:scale-95 transition-all flex items-center gap-1';
+        if (textBtn) textBtn.className = 'text-[11px] bg-slate-800 text-sky-400 px-2 py-1 rounded-lg border border-slate-700 shrink-0';
+        if (clearBtn) clearBtn.className = 'text-[11px] bg-slate-800 text-slate-300 px-2 py-1 rounded-lg border border-slate-700 shrink-0 active:scale-95 transition-all';
+        if (settingsBtn) settingsBtn.className = 'absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-11 h-11 rounded-full flex items-center justify-center border border-slate-700/60 transition-colors';
+        if (emptyTitle) emptyTitle.className = 'font-medium text-slate-300 text-sm';
+        if (statusHint) statusHint.className = 'text-center text-xs font-semibold text-slate-400 mt-2';
       }
+
+      // 同步更新語系按鈕與既有對話卡片配色
+      refreshLangButtonsStyle();
+      refreshExistingCardsTheme();
+    }
+
+    function toggleTheme() {
+      const next = currentTheme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      showToast(next === 'light' ? '☀️ 已切換為「淺色明亮視窗」' : '🌙 已切換為「深色護眼視窗」');
+    }
+
+    function refreshLangButtonsStyle() {
+      const isLight = currentTheme === 'light';
+      const activeClass = 'px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 shrink-0 transition-all flex flex-col items-center leading-tight shadow-sm';
+      const inactiveClass = isLight
+        ? 'px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-950 shrink-0 transition-all flex flex-col items-center leading-tight'
+        : 'px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white shrink-0 transition-all flex flex-col items-center leading-tight';
 
       const map = {
         'auto': 'lang-btn-auto',
@@ -273,8 +310,16 @@
       Object.entries(map).forEach(([key, id]) => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.className = (key === lang) ? ACTIVE_LANG_BTN_CLASS : INACTIVE_LANG_BTN_CLASS;
+        el.className = (key === lockedTargetLang) ? activeClass : inactiveClass;
       });
+    }
+
+    function setTargetLang(lang) {
+      lockedTargetLang = lang;
+      if (lang !== 'auto') {
+        lastPassengerLang = lang;
+      }
+      refreshLangButtonsStyle();
 
       const bilingualLabels = {
         '英文': '英文 English',
@@ -300,6 +345,9 @@
 
       btn.classList.add('hidden');
       input.classList.remove('hidden');
+      input.className = currentTheme === 'light'
+        ? 'w-full max-w-[180px] bg-slate-100 border border-sky-500 rounded-lg px-2 py-1 text-sm font-bold text-slate-900 focus:outline-none'
+        : 'w-full max-w-[180px] bg-slate-950 border border-sky-500 rounded-lg px-2 py-1 text-sm font-bold text-slate-100 focus:outline-none';
       input.value = currentName;
       input.focus();
       input.select();
@@ -361,13 +409,19 @@
       const banner = document.getElementById('toast-banner');
       const textEl = document.getElementById('toast-text');
       if (!banner || !textEl) return;
+      banner.className = currentTheme === 'light'
+        ? 'fixed top-28 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-900 border border-sky-500 text-white text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-2'
+        : 'fixed top-28 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-800 border border-sky-500/60 text-slate-100 text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-2';
       textEl.innerText = msg;
       banner.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => banner.classList.add('hidden'), 3500);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
     }
 
     function initApp() {
+      const savedTheme = safeGetStorage('MRT_THEME') || 'dark';
+      applyTheme(savedTheme);
+
       const station = safeGetStorage('MRT_STATION') || '台北捷運服務站';
       const apiKey = safeGetStorage('GEMINI_DIRECT_KEY') || '';
       document.getElementById('station-title').innerText = station;
@@ -405,7 +459,7 @@
       if (count > 0) {
         badge.innerHTML = `<i class="fa-solid fa-book"></i> 詞庫 ${count}`;
       } else {
-        badge.innerHTML = `<i class="fa-solid fa-book"></i> 內建詞庫`;
+        badge.innerHTML = `<i class="fa-solid fa-book"></i> 詞庫`;
       }
     }
 
@@ -458,7 +512,7 @@
       return rows;
     }
 
-    async function fetchWithTimeout(url, ms = 4000) {
+    async function fetchWithTimeout(url, ms = 3500) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
       try {
@@ -470,7 +524,7 @@
 
     async function fetchCsvWithFallback(targetUrl) {
       try {
-        const res = await fetchWithTimeout(targetUrl, 3500);
+        const res = await fetchWithTimeout(targetUrl, 3000);
         if (res.ok) {
           const txt = await res.text();
           if (txt && !txt.trim().startsWith('<!DOCTYPE') && !txt.trim().startsWith('<html')) {
@@ -480,7 +534,7 @@
       } catch (e) {}
 
       const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
-      const proxyRes = await fetchWithTimeout(proxyUrl, 4500);
+      const proxyRes = await fetchWithTimeout(proxyUrl, 4000);
       if (!proxyRes.ok) throw new Error(`HTTP ${proxyRes.status}`);
       return await proxyRes.text();
     }
@@ -527,7 +581,7 @@
         }
 
         if (rules.length > 0) {
-          dynamicGlossaryPrompt = `\n【雲端試算表詞庫】\n` + rules.join('；');
+          dynamicGlossaryPrompt = `\n【雲端詞庫】` + rules.join('；');
           safeSetStorage('MRT_GLOSSARY_RULES', dynamicGlossaryPrompt);
           safeSetStorage('MRT_GLOSSARY_COUNT', String(rules.length));
           updateGlossaryBadge(rules.length);
@@ -551,9 +605,13 @@
 
     function toggleTextInput() {
       const box = document.getElementById('manual-input-box');
+      const input = document.getElementById('manual-text');
       box.classList.toggle('hidden');
       if (!box.classList.contains('hidden')) {
-        document.getElementById('manual-text').focus();
+        input.className = currentTheme === 'light'
+          ? 'flex-1 bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500'
+          : 'flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500';
+        input.focus();
       }
       scrollToBottom(false);
     }
@@ -658,7 +716,7 @@
         monitorVoiceActivity();
       } catch (err) {
         stopContinuousMode();
-        showToast('無法啟動麥克風：' + err.message + '（請用 Safari 或 Chrome 開啟並允許權限）');
+        showToast('無法啟動麥克風：' + err.message + '（請允許麥克風權限）');
       }
     }
 
@@ -698,7 +756,6 @@
       hasDetectedSpeech = false;
       speechStartTime = 0;
       lastVoiceTime = 0;
-      peakVolumeInSegment = 0;
 
       const recOptions = { audioBitsPerSecond: 48000 };
       if (detectedMimeType) {
@@ -732,7 +789,7 @@
 
         if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && chunksCopy.length > 0) {
           const blob = new Blob(chunksCopy, { type: cleanMime });
-          if (blob.size >= 600) {
+          if (blob.size >= 500) {
             const reader = new FileReader();
             reader.onloadend = () => {
               const resultStr = String(reader.result || '');
@@ -783,17 +840,16 @@
           speechStartTime = now;
           document.getElementById('status-hint').innerText = '🎙️ 偵測到說話中...';
         }
-        if (avgVolume > peakVolumeInSegment) {
-          peakVolumeInSegment = avgVolume;
-        }
         lastVoiceTime = now;
       }
 
       if (hasDetectedSpeech && isSegmentRecording && currentRecorder) {
         const silenceElapsed = now - lastVoiceTime;
         const totalElapsed = now - speechStartTime;
+        // 動態停頓判定：短句 550ms 極速送出，長句放寬至 800ms 避免換氣截斷
+        const requiredSilence = totalElapsed >= LONG_SPEECH_THRESHOLD_MS ? LONG_SILENCE_MS : SHORT_SILENCE_MS;
 
-        if (silenceElapsed >= SILENCE_DURATION_MS || totalElapsed >= MAX_SEGMENT_MS) {
+        if (silenceElapsed >= requiredSilence || totalElapsed >= MAX_SEGMENT_MS) {
           isSegmentRecording = false;
           document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
           try {
@@ -811,9 +867,13 @@
       const b3 = document.getElementById('bar-3');
       if (!b1) return;
 
-      b1.className = vol > (dynamicThreshold * 0.65) ? 'w-1.5 h-3 bg-emerald-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
-      b2.className = vol > dynamicThreshold ? 'w-1.5 h-5 bg-amber-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
-      b3.className = vol > (dynamicThreshold + 10) ? 'w-1.5 h-6 bg-red-400 rounded-full transition-all duration-75' : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+      const idleClass = currentTheme === 'light'
+        ? 'w-1.5 h-2 bg-slate-300 rounded-full transition-all duration-75'
+        : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+
+      b1.className = vol > (dynamicThreshold * 0.65) ? 'w-1.5 h-3 bg-emerald-500 rounded-full transition-all duration-75' : idleClass;
+      b2.className = vol > dynamicThreshold ? 'w-1.5 h-5 bg-amber-500 rounded-full transition-all duration-75' : idleClass;
+      b3.className = vol > (dynamicThreshold + 10) ? 'w-1.5 h-6 bg-red-500 rounded-full transition-all duration-75' : idleClass;
     }
 
     async function getActiveCandidateModels(apiKey) {
@@ -852,7 +912,7 @@
       if (emptyHint) emptyHint.remove();
 
       const msgId = 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-      appendCard(msgId, 'pending', textInput || '🎙️ 高精準辨識中...', '請稍候...', '處理中');
+      appendCard(msgId, 'pending', textInput || '🎙️ 極速辨識中...', '請稍候...', '處理中');
 
       const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
 
@@ -863,7 +923,7 @@
       const userParts = textInput
         ? [{ text: `車站：${currentStation}。${langDirective}\n內容：${textInput}` }]
         : [
-            { text: `車站：${currentStation}。${langDirective}（注意辨識英文 "How to get to Jiufen" = 請問如何去九份；任何問路句型都必須翻譯，不可回傳 ignore）` },
+            { text: `車站：${currentStation}。${langDirective}（注意辨識英文 "How to get to Jiufen" = 請問如何去九份；任何問路句型必翻，不可 ignore）` },
             { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
           ];
 
@@ -970,44 +1030,107 @@
       scrollToBottom(true);
     }
 
+    function renderCardHtml(role, original, translated, badgeText) {
+      const isPassenger = role === 'passenger';
+      const isError = role === 'error';
+      const isLight = currentTheme === 'light';
+
+      const metaTextClass = isLight ? 'text-slate-500' : 'text-slate-400';
+      const passengerBadgeClass = isLight
+        ? 'bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded font-bold'
+        : 'bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold';
+      const staffBadgeClass = isLight
+        ? 'bg-sky-100 text-sky-800 border border-sky-300 px-2 py-0.5 rounded font-bold'
+        : 'bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded font-bold';
+
+      let bubbleClass = '';
+      let origTextClass = '';
+      let dividerClass = '';
+      let transTextClass = '';
+
+      if (isError) {
+        bubbleClass = 'bg-red-950/90 border border-red-700 text-red-200';
+        origTextClass = 'text-red-200 font-medium mb-1.5 leading-snug text-sm';
+        dividerClass = 'border-t border-red-700/50 pt-1.5 text-lg font-bold leading-snug';
+        transTextClass = 'text-red-100';
+      } else if (isLight) {
+        if (isPassenger) {
+          bubbleClass = 'bg-white text-slate-900 rounded-tl-none border border-slate-200 shadow-sm';
+          origTextClass = 'text-sm text-slate-600 font-medium mb-1.5 leading-snug';
+          dividerClass = 'border-t border-slate-200 pt-1.5 text-xl font-bold leading-snug';
+          transTextClass = 'text-sky-700';
+        } else {
+          bubbleClass = 'bg-sky-600 text-white rounded-tr-none border border-sky-500 shadow-sm';
+          origTextClass = 'text-sm text-sky-100 font-medium mb-1.5 leading-snug';
+          dividerClass = 'border-t border-white/25 pt-1.5 text-xl font-bold leading-snug';
+          transTextClass = 'text-amber-200';
+        }
+      } else {
+        if (isPassenger) {
+          bubbleClass = 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/60 shadow-md';
+          origTextClass = 'text-sm text-slate-200/90 font-medium mb-1.5 leading-snug';
+          dividerClass = 'border-t border-white/10 pt-1.5 text-xl font-bold leading-snug';
+          transTextClass = 'text-sky-300';
+        } else {
+          bubbleClass = 'bg-sky-800/90 text-white rounded-tr-none border border-sky-600/50 shadow-md';
+          origTextClass = 'text-sm text-slate-200/90 font-medium mb-1.5 leading-snug';
+          dividerClass = 'border-t border-white/10 pt-1.5 text-xl font-bold leading-snug';
+          transTextClass = 'text-amber-200';
+        }
+      }
+
+      return `
+        <div class="text-[11px] ${metaTextClass} px-1 flex items-center gap-1.5">
+          ${isPassenger
+            ? `<span class="${passengerBadgeClass}">${escapeHtml(badgeText)}</span> <span>旅客發言</span>`
+            : `<span class="${staffBadgeClass}">${escapeHtml(badgeText)}</span> <span>捷運服務</span>`
+          }
+        </div>
+        <div class="max-w-[92%] rounded-2xl px-4 py-3 ${bubbleClass}">
+          <div class="${origTextClass}">${escapeHtml(original)}</div>
+          <div class="${dividerClass} ${transTextClass}">
+            ${escapeHtml(translated)}
+          </div>
+        </div>
+      `;
+    }
+
     function updateCard(id, role, original, translated, badgeText) {
       const wrap = document.getElementById(id);
       if (!wrap) return;
 
       const isPassenger = role === 'passenger';
-      const isError = role === 'error';
       wrap.className = `flex flex-col ${isPassenger ? 'items-start' : 'items-end'} w-full space-y-1`;
-
-      wrap.innerHTML = `
-        <div class="text-[11px] text-slate-400 px-1 flex items-center gap-1.5">
-          ${isPassenger
-            ? `<span class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>旅客發言</span>`
-            : `<span class="bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded font-bold">${escapeHtml(badgeText)}</span> <span>捷運服務</span>`
-          }
-        </div>
-        <div class="max-w-[92%] rounded-2xl px-4 py-3 shadow-md ${
-          isError
-            ? 'bg-red-950/80 border border-red-700 text-red-200'
-            : isPassenger
-              ? 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/60'
-              : 'bg-sky-800/90 text-white rounded-tr-none border border-sky-600/50'
-        }">
-          <div class="text-sm text-slate-200/90 font-medium mb-1.5 leading-snug">${escapeHtml(original)}</div>
-          <div class="border-t border-white/10 pt-1.5 text-xl font-bold leading-snug ${isPassenger ? 'text-sky-300' : 'text-amber-200'}">
-            ${escapeHtml(translated)}
-          </div>
-        </div>
-      `;
+      wrap.dataset.role = role;
+      wrap.dataset.original = original;
+      wrap.dataset.translated = translated;
+      wrap.dataset.badge = badgeText;
+      wrap.innerHTML = renderCardHtml(role, original, translated, badgeText);
 
       scrollToBottom(true);
     }
 
+    function refreshExistingCardsTheme() {
+      const chatList = document.getElementById('chat-list');
+      if (!chatList) return;
+      Array.from(chatList.children).forEach(wrap => {
+        if (!wrap.dataset || !wrap.dataset.role) return;
+        wrap.innerHTML = renderCardHtml(
+          wrap.dataset.role,
+          wrap.dataset.original,
+          wrap.dataset.translated,
+          wrap.dataset.badge
+        );
+      });
+    }
+
     function clearChat() {
+      const titleClass = currentTheme === 'light' ? 'font-bold text-slate-700 text-sm' : 'font-medium text-slate-300 text-sm';
       document.getElementById('chat-list').innerHTML = `
         <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
-          <div class="text-4xl text-slate-700"><i class="fa-solid fa-comments"></i></div>
-          <p class="font-medium text-slate-300 text-sm">對話已清除</p>
-          <p class="text-xs text-slate-500">啟動麥克風後即可連續雙向翻譯，最新翻譯永遠停留在最下方</p>
+          <div class="text-4xl opacity-40"><i class="fa-solid fa-comments"></i></div>
+          <p id="empty-title" class="${titleClass}">對話已清除</p>
+          <p class="text-xs opacity-75">啟動麥克風後即可連續雙向翻譯，最新翻譯永遠停留在最下方</p>
         </div>
       `;
     }
