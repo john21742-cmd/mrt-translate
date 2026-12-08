@@ -146,7 +146,7 @@
       <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
         <div class="text-4xl opacity-40"><i class="fa-solid fa-comments"></i></div>
         <p id="empty-title" class="font-medium text-slate-300 text-sm">極速高精準雙向翻譯已就緒</p>
-        <p class="text-xs opacity-75">支援短句極速反應與長句防截斷，右上角可隨時切換深淺背景視窗</p>
+        <p class="text-xs opacity-75">翻譯車站與景點為非英語系時，將自動加註英文標準名稱方便對照指標</p>
       </div>
     </div>
   </main>
@@ -183,24 +183,27 @@
   <script>
     const DEFAULT_GLOSSARY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3JNLIE4JXreGtJk-aKu-4Ijmp56s5taAGqNunqqKY4ppjUY3vpBjIDbAbA65HYvYVpjJS0jpbFRiu/pub?gid=0&single=true&output=csv';
 
-    // 精簡高密度提示詞，加快模型讀取速度並鎖定高頻地名與問路句型
-    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）極速雙向口譯員（繁體中文 ⇄ 英文/日文/韓文/印尼文/泰文/越南文）。忠實直譯，輸出純 JSON（勿加 markdown 標記）：
-1. 問路必翻不丟棄：聽到 "How to get to..."、"How do I get to..."、"Where is..."、"I want to go to..." 必判為 role:"passenger"，絕不可回傳 ignore。注意諧音：九份 = Jiufen (Jyo-fen / Ju-fen / きゅうふん / 지우펀 / จิ่วเฟิ่น / Cửu Phần)；十分 = Shifen (じゅうふん)；平溪 = Pingxi；野柳 = Yehliu；淡水 = Tamsui；瑞芳 = Ruifang；士林/饒河/寧夏夜市 = Shilin/Raohe/Ningxia Night Market；永康街/鼎泰豐 = Yongkang Street/Din Tai Fung；西門町 = Ximending；台北101 = Taipei 101；故宮 = National Palace Museum；中正紀念堂 = Chiang Kai-shek Memorial Hall；龍山寺 = Longshan Temple；北投溫泉 = Beitou Hot Spring；陽明山 = Yangmingshan；貓空纜車 = Maokong Gondola；象山 = Xiangshan；桃園機場 = Taoyuan Airport。若問路後方真無地點音節，如實譯「請問如何前往⋯⋯？」，不猜測 101。
-2. 嚴禁將外語音譯成怪異中文字：聽到英文（如 "One-way ticket"、"Single ticket"、"EasyCard"、"How much"）original 必寫英文原文，translated 譯為台灣繁體中文。
-3. 單句獨立直譯不加問候語：不客氣 = You're welcome! / どういたしまして / 천만에요 / Sama-sama! / ไม่เป็นไรครับ / Không có gì!；午安 = Good afternoon! / こんにちは / 안녕하세요 / Selamat siang! / สวัสดีตอนบ่าย / Chào buổi chiều!。
-4. 捷運術語與數字（1～10站聽準數字，不推算站名）：坐 N 站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요；不用出站 = No need to exit the gate / 改札を出ずに乗り換え；樓梯 = Stairs；電扶梯 = Escalator；電梯 = Elevator；第1~4月台 = Platform 1~4；悠遊卡 = EasyCard；單程票 = Single Journey Token (One-way ticket)；加值機 = Ticket Add-Value Machine。
-5. 規則：外語 => role:"passenger"（original寫外語原文，translated譯繁體中文）；繁體中文 => role:"staff"（original寫中文原文，translated譯目標外語）；僅純環境無聲雜音 => role:"ignore"。`;
+    const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）極速雙向口譯員（繁體中文 ⇄ 全球多語）。忠實直譯，輸出純 JSON（勿加 markdown 標記）：
+1. 【非英語系地名加註英文標準名鐵則】：當將中文或外語翻譯為「英文以外的其他外語」（例如泰文、德文、法文、日文、韓文、印尼文、越南文等）時，句中只要出現「捷運車站名稱、台鐵／高鐵站名、或觀光景點／地標名稱」，必須在該外語地名後方以半形括號加註其台北捷運官方英文標準名稱，方便旅客對照車站指標與地圖！
+   - 範例（譯為泰文）：「去台北車站」=> 「ไปที่สถานีรถไฟไทเป (Taipei Main Station)」
+   - 範例（譯為德文）：「請在忠孝復興站下車」=> 「Bitte steigen Sie an der Station Zhongxiao Fuxing (Zhongxiao Fuxing Station) aus.」
+   - 範例（譯為韓文）：「去九份」=> 「지우펀 (Jiufen)에 가다」
+   - 例外：若目標語言本身就是「英文（English）」，則直接寫英文地名即可，絕不可重複括號寫兩次（不可寫成 Taipei Main Station (Taipei Main Station)）。
+2. 問路必翻不丟棄：聽到 "How to get to..."、"How do I get to..."、"Where is..."、"I want to go to..." 必判為 role:"passenger"，絕不可回傳 ignore。注意諧音與官方英文對照：台北車站 = Taipei Main Station；忠孝復興站 = Zhongxiao Fuxing Station；西門站 = Ximen Station；中山站 = Zhongshan Station；九份 = Jiufen (Jyo-fen / Ju-fen / きゅうふん / 지우펀 / จิ่วเฟิ่น / Cửu Phần)；十分 = Shifen (じゅうふん)；平溪 = Pingxi；野柳 = Yehliu；淡水 = Tamsui；瑞芳 = Ruifang；士林/饒河/寧夏夜市 = Shilin/Raohe/Ningxia Night Market；永康街/鼎泰豐 = Yongkang Street/Din Tai Fung；西門町 = Ximending；台北101 = Taipei 101；故宮 = National Palace Museum；中正紀念堂 = Chiang Kai-shek Memorial Hall；龍山寺 = Longshan Temple；北投溫泉 = Beitou Hot Spring；陽明山 = Yangmingshan；貓空纜車 = Maokong Gondola；象山 = Xiangshan；桃園機場 = Taoyuan Airport。若問路後方真無地點音節，如實譯「請問如何前往⋯⋯？」，不猜測 101。
+3. 嚴禁將外語音譯成怪異中文字：聽到英文（如 "One-way ticket"、"Single ticket"、"EasyCard"、"How much"）original 必寫英文原文，translated 譯為台灣繁體中文。
+4. 單句獨立直譯不加問候語：不客氣 = You're welcome! / どういたしまして / 천만에요 / Sama-sama! / ไม่เป็นไรครับ / Không có gì!；午安 = Good afternoon! / こんにちは / 안녕하세요 / Selamat siang! / สวัสดีตอนบ่าย / Chào buổi chiều!。
+5. 捷運術語與數字（1～10站聽準數字，不推算站名）：坐 N 站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요；不用出站 = No need to exit the gate / 改札を出ずに乗り換え；樓梯 = Stairs；電扶梯 = Escalator；電梯 = Elevator；第1~4月台 = Platform 1~4；悠遊卡 = EasyCard；單程票 = Single Journey Token (One-way ticket)；加值機 = Ticket Add-Value Machine。
+6. 規則：外語 => role:"passenger"（original寫外語原文，translated譯繁體中文）；繁體中文 => role:"staff"（original寫中文原文，translated譯目標外語，且非英語系地名務必括號加註英文）；僅純環境無聲雜音 => role:"ignore"。`;
 
     const JSON_FOOTER_PROMPT = `\n輸出 JSON：{"role":"passenger|staff|ignore","detected_lang":"語言","original":"原文","translated":"譯文"}`;
 
-    // 動態雙層停頓閾值：短句 550ms 極速送出，長句放寬至 800ms 防止換氣截斷
     const SHORT_SILENCE_MS = 550;
     const LONG_SILENCE_MS = 800;
     const LONG_SPEECH_THRESHOLD_MS = 1500;
     const MIN_SPEECH_MS = 130;
     const MAX_SEGMENT_MS = 14000;
 
-    let currentTheme = 'dark'; // 'dark' | 'light'
+    let currentTheme = 'dark';
     let dynamicThreshold = 14;
     let lastQuietCheckTime = 0;
 
@@ -280,7 +283,6 @@
         if (statusHint) statusHint.className = 'text-center text-xs font-semibold text-slate-400 mt-2';
       }
 
-      // 同步更新語系按鈕與既有對話卡片配色
       refreshLangButtonsStyle();
       refreshExistingCardsTheme();
     }
@@ -581,7 +583,7 @@
         }
 
         if (rules.length > 0) {
-          dynamicGlossaryPrompt = `\n【雲端詞庫】` + rules.join('；');
+          dynamicGlossaryPrompt = `\n【雲端詞庫（非英語系輸出時請括號加註英譯）】` + rules.join('；');
           safeSetStorage('MRT_GLOSSARY_RULES', dynamicGlossaryPrompt);
           safeSetStorage('MRT_GLOSSARY_COUNT', String(rules.length));
           updateGlossaryBadge(rules.length);
@@ -846,7 +848,6 @@
       if (hasDetectedSpeech && isSegmentRecording && currentRecorder) {
         const silenceElapsed = now - lastVoiceTime;
         const totalElapsed = now - speechStartTime;
-        // 動態停頓判定：短句 550ms 極速送出，長句放寬至 800ms 避免換氣截斷
         const requiredSilence = totalElapsed >= LONG_SPEECH_THRESHOLD_MS ? LONG_SILENCE_MS : SHORT_SILENCE_MS;
 
         if (silenceElapsed >= requiredSilence || totalElapsed >= MAX_SEGMENT_MS) {
@@ -917,8 +918,8 @@
       const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
 
       const langDirective = lockedTargetLang !== 'auto'
-        ? `【已鎖定雙向語系：${lockedTargetLang} ⇄ 台灣繁體中文】只需判斷說話者講的是「${lockedTargetLang}（role=passenger，original寫${lockedTargetLang}原文，translated譯成台灣繁體中文）」還是「台灣繁體中文（role=staff，original寫繁體中文原文，translated譯成${lockedTargetLang}）」！`
-        : `目前旅客外語為「${lastPassengerLang}」，自動判斷外語或繁體中文並雙向直譯。`;
+        ? `【已鎖定雙向語系：${lockedTargetLang} ⇄ 台灣繁體中文】只需判斷說話者講的是「${lockedTargetLang}（role=passenger，original寫${lockedTargetLang}原文，translated譯成台灣繁體中文）」還是「台灣繁體中文（role=staff，original寫繁體中文原文，translated譯成${lockedTargetLang}；若目標語言非英文，句中車站與景點必須在後面括號加註英文標準名）」！`
+        : `目前旅客外語為「${lastPassengerLang}」，自動判斷外語或繁體中文並雙向直譯（若目標語言非英文，句中車站與景點必須在後面括號加註英文標準名）。`;
 
       const userParts = textInput
         ? [{ text: `車站：${currentStation}。${langDirective}\n內容：${textInput}` }]
