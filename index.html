@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>台北捷運服務站 - 連續自動雙向翻譯</title>
+  <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
@@ -52,7 +53,6 @@
       </div>
 
       <div class="flex items-center gap-1 shrink-0">
-        <!-- 深淺背景切換按鈕 -->
         <button type="button" onclick="toggleTheme()" id="theme-toggle-btn" title="切換深色／淺色背景視窗" class="text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg shrink-0 active:scale-95 transition-all flex items-center gap-1">
           <i id="theme-icon" class="fa-solid fa-sun"></i>
           <span id="theme-label">淺色</span>
@@ -116,7 +116,7 @@
         <h2 class="text-lg font-bold">捷運自動翻譯設定</h2>
         <p class="text-xs text-slate-400">設定保存在此裝置本機，雲端詞庫每次開啟自動同步</p>
       </div>
-      
+
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-400 mb-1">1. 服務車站名稱</label>
@@ -132,7 +132,7 @@
           <p id="csv-status-detail" class="text-[11px] text-emerald-400 mt-1.5">就緒</p>
         </div>
       </div>
-      
+
       <div class="flex gap-3">
         <button type="button" onclick="toggleSetupMask()" class="w-1/3 bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl font-bold text-sm">取消</button>
         <button type="button" onclick="saveSettings()" class="w-2/3 bg-sky-600 hover:bg-sky-500 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-sky-900/30">儲存並同步詞庫</button>
@@ -146,7 +146,7 @@
       <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
         <div class="text-4xl opacity-40"><i class="fa-solid fa-comments"></i></div>
         <p id="empty-title" class="font-medium text-slate-300 text-sm">極速高精準雙向翻譯已就緒</p>
-        <p class="text-xs opacity-75">翻譯車站與景點為非英語系時，將自動加註英文標準名稱方便對照指標</p>
+        <p class="text-xs opacity-75">支援語音朗讀、前 2 句語境記憶、6 秒超時防卡死及 15 分鐘閒置休眠</p>
       </div>
     </div>
   </main>
@@ -155,7 +155,7 @@
   <footer id="app-footer" class="bg-slate-900/95 border-t border-slate-800 px-4 pt-3 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200">
     <div id="manual-input-box" class="max-w-md mx-auto mb-3 hidden">
       <div class="flex gap-2">
-        <input type="text" id="manual-text" placeholder="輸入中文或外語直接翻譯..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
+        <input type="text" id="manual-text" onkeydown="if(event.key==='Enter') sendManualText()" placeholder="輸入中文或外語直接翻譯..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
         <button type="button" onclick="sendManualText()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-bold text-white shrink-0">翻譯</button>
       </div>
     </div>
@@ -182,6 +182,7 @@
 
   <script>
     const DEFAULT_GLOSSARY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3JNLIE4JXreGtJk-aKu-4Ijmp56s5taAGqNunqqKY4ppjUY3vpBjIDbAbA65HYvYVpjJS0jpbFRiu/pub?gid=0&single=true&output=csv';
+    const DIRECT_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
 
     const BASE_SYSTEM_PROMPT = `你是台北捷運（Taipei Metro）極速雙向口譯員（繁體中文 ⇄ 全球多語）。忠實直譯，輸出純 JSON（勿加 markdown 標記）：
 1. 【非英語系地名加註英文標準名鐵則】：當將中文或外語翻譯為「英文以外的其他外語」（例如泰文、德文、法文、日文、韓文、印尼文、越南文等）時，句中只要出現「捷運車站名稱、台鐵／高鐵站名、或觀光景點／地標名稱」，必須在該外語地名後方以半形括號加註其台北捷運官方英文標準名稱，方便旅客對照車站指標與地圖！
@@ -193,21 +194,27 @@
 3. 嚴禁將外語音譯成怪異中文字：聽到英文（如 "One-way ticket"、"Single ticket"、"EasyCard"、"How much"）original 必寫英文原文，translated 譯為台灣繁體中文。
 4. 單句獨立直譯不加問候語：不客氣 = You're welcome! / どういたしまして / 천만에요 / Sama-sama! / ไม่เป็นไรครับ / Không có gì!；午安 = Good afternoon! / こんにちは / 안녕하세요 / Selamat siang! / สวัสดีตอนบ่าย / Chào buổi chiều!。
 5. 捷運術語與數字（1～10站聽準數字，不推算站名）：坐 N 站 = Take the train for N stop(s) / N駅乗る / N정거장 가세요；不用出站 = No need to exit the gate / 改札を出ずに乗り換え；樓梯 = Stairs；電扶梯 = Escalator；電梯 = Elevator；第1~4月台 = Platform 1~4；悠遊卡 = EasyCard；單程票 = Single Journey Token (One-way ticket)；加值機 = Ticket Add-Value Machine。
-6. 規則：外語 => role:"passenger"（original寫外語原文，translated譯繁體中文）；繁體中文 => role:"staff"（original寫中文原文，translated譯目標外語，且非英語系地名務必括號加註英文）；僅純環境無聲雜音 => role:"ignore"。`;
+6. 上下文參考規則：若使用者訊息附帶「近期對話參考」，僅用於補全省略的主詞或代名詞（例如旅客剛問票價、站務員簡短回答「五十元」），絕不重複翻譯歷史句子。
+7. 規則：外語 => role:"passenger"（original寫外語原文，translated譯繁體中文）；繁體中文 => role:"staff"（original寫中文原文，translated譯目標外語，且非英語系地名務必括號加註英文）；僅純環境無聲雜音 => role:"ignore"。`;
 
     const JSON_FOOTER_PROMPT = `\n輸出 JSON：{"role":"passenger|staff|ignore","detected_lang":"語言","original":"原文","translated":"譯文"}`;
 
-    const SHORT_SILENCE_MS = 550;
-    const LONG_SILENCE_MS = 800;
+    const SHORT_SILENCE_MS = 520;
+    const LONG_SILENCE_MS = 780;
     const LONG_SPEECH_THRESHOLD_MS = 1500;
     const MIN_SPEECH_MS = 130;
     const MAX_SEGMENT_MS = 14000;
+    const API_TIMEOUT_MS = 6000; // 6 秒超時防卡死
+    const IDLE_SLEEP_MS = 15 * 60 * 1000; // 15 分鐘閒置自動休眠
 
     let currentTheme = 'dark';
     let dynamicThreshold = 14;
     let lastQuietCheckTime = 0;
+    let lastEffectiveActivityTime = 0;
 
     let isContinuousActive = false;
+    let isTtsSpeaking = false; // 朗讀發聲期間暫停收音，防止自我迴圈
+    let activeSpeakingCardId = null;
     let activeStream = null;
     let audioContext = null;
     let analyser = null;
@@ -223,9 +230,9 @@
 
     let lockedTargetLang = 'auto';
     let lastPassengerLang = '英文';
-    let cachedModels = null;
     let dynamicGlossaryPrompt = '';
     let toastTimer = null;
+    let recentContextHistory = []; // 保存最近 2 句對話語境
 
     function safeGetStorage(key) {
       try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -235,6 +242,116 @@
     }
     function safeRemoveStorage(key) {
       try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    async function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function resolveBcp47Lang(langLabel, textSample) {
+      const map = {
+        '英文': 'en-US',
+        'English': 'en-US',
+        '日文': 'ja-JP',
+        '日本語': 'ja-JP',
+        '韓文': 'ko-KR',
+        '한국어': 'ko-KR',
+        '印尼文': 'id-ID',
+        'Bahasa Indonesia': 'id-ID',
+        '泰文': 'th-TH',
+        'ภาษาไทย': 'th-TH',
+        '越南文': 'vi-VN',
+        'Tiếng Việt': 'vi-VN',
+        '德文': 'de-DE',
+        '法文': 'fr-FR',
+        '西班牙文': 'es-ES',
+        '廣東話': 'zh-HK',
+        '繁體中文': 'zh-TW',
+        '中文': 'zh-TW'
+      };
+      if (langLabel && map[langLabel]) return map[langLabel];
+      if (/[\u3040-\u30ff]/.test(textSample)) return 'ja-JP';
+      if (/[\uac00-\ud7af]/.test(textSample)) return 'ko-KR';
+      if (/[\u0e00-\u0e7f]/.test(textSample)) return 'th-TH';
+      if (/[\u4e00-\u9fff]/.test(textSample)) return 'zh-TW';
+      return 'en-US';
+    }
+
+    function speakCardTranslation(cardId) {
+      const wrap = document.getElementById(cardId);
+      if (!wrap || !wrap.dataset) return;
+
+      if (!('speechSynthesis' in window)) {
+        showToast('此裝置瀏覽器不支援語音朗讀');
+        return;
+      }
+
+      // 若正在朗讀同一張卡片，點擊即停止
+      if (isTtsSpeaking && activeSpeakingCardId === cardId) {
+        window.speechSynthesis.cancel();
+        finishTtsPlayback();
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const textToSpeak = wrap.dataset.translated || '';
+      const targetLang = wrap.dataset.targetLang || 'en-US';
+      if (!textToSpeak) return;
+
+      // 朗讀前暫停麥克風收音，防止喇叭聲音被自己收進去造成無限迴圈
+      isTtsSpeaking = true;
+      activeSpeakingCardId = cardId;
+      hasDetectedSpeech = false;
+      segmentChunks = [];
+      updateSpeakButtonState(cardId, true);
+      if (isContinuousActive) {
+        document.getElementById('status-hint').innerText = '🔊 語音朗讀中（已暫停麥克風防干擾）...';
+      }
+
+      const utter = new SpeechSynthesisUtterance(textToSpeak);
+      utter.lang = targetLang;
+      utter.rate = 0.96;
+
+      const onDone = () => {
+        setTimeout(() => {
+          finishTtsPlayback();
+        }, 350);
+      };
+      utter.onend = onDone;
+      utter.onerror = onDone;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function finishTtsPlayback() {
+      const prevId = activeSpeakingCardId;
+      isTtsSpeaking = false;
+      activeSpeakingCardId = null;
+      lastEffectiveActivityTime = Date.now();
+      if (prevId) updateSpeakButtonState(prevId, false);
+      if (isContinuousActive) {
+        document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
+      }
+    }
+
+    function updateSpeakButtonState(cardId, speaking) {
+      const btn = document.getElementById(`tts-btn-${cardId}`);
+      if (!btn) return;
+      if (speaking) {
+        btn.innerHTML = '<i class="fa-solid fa-stop"></i> <span>停止</span>';
+        btn.className = 'text-[11px] px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold flex items-center gap-1 transition-all';
+      } else {
+        btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>朗讀</span>';
+        btn.className = currentTheme === 'light'
+          ? 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold flex items-center gap-1 transition-all'
+          : 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-900/70 hover:bg-slate-900 text-slate-200 border border-white/15 font-semibold flex items-center gap-1 transition-all';
+      }
     }
 
     function applyTheme(theme) {
@@ -458,11 +575,9 @@
         badge.innerHTML = `<i class="fa-solid fa-rotate fa-spin"></i> 同步中`;
         return;
       }
-      if (count > 0) {
-        badge.innerHTML = `<i class="fa-solid fa-book"></i> 詞庫 ${count}`;
-      } else {
-        badge.innerHTML = `<i class="fa-solid fa-book"></i> 詞庫`;
-      }
+      badge.innerHTML = count > 0
+        ? `<i class="fa-solid fa-book"></i> 詞庫 ${count}`
+        : `<i class="fa-solid fa-book"></i> 詞庫`;
     }
 
     function parseCSVRows(csvText) {
@@ -514,11 +629,11 @@
       return rows;
     }
 
-    async function fetchWithTimeout(url, ms = 3500) {
+    async function fetchWithTimeout(url, options = {}, ms = API_TIMEOUT_MS) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
       try {
-        return await fetch(url, { cache: 'no-store', signal: controller.signal });
+        return await fetch(url, { ...options, signal: controller.signal });
       } finally {
         clearTimeout(timer);
       }
@@ -526,7 +641,7 @@
 
     async function fetchCsvWithFallback(targetUrl) {
       try {
-        const res = await fetchWithTimeout(targetUrl, 3000);
+        const res = await fetchWithTimeout(targetUrl, { cache: 'no-store' }, 3000);
         if (res.ok) {
           const txt = await res.text();
           if (txt && !txt.trim().startsWith('<!DOCTYPE') && !txt.trim().startsWith('<html')) {
@@ -536,7 +651,7 @@
       } catch (e) {}
 
       const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
-      const proxyRes = await fetchWithTimeout(proxyUrl, 4000);
+      const proxyRes = await fetchWithTimeout(proxyUrl, { cache: 'no-store' }, 4000);
       if (!proxyRes.ok) throw new Error(`HTTP ${proxyRes.status}`);
       return await proxyRes.text();
     }
@@ -655,7 +770,6 @@
       } else {
         safeRemoveStorage('MRT_GLOSSARY_CSV_URL');
       }
-      cachedModels = null;
       document.getElementById('station-title').innerText = station;
       document.getElementById('settings-overlay').classList.add('hidden');
       document.getElementById('status-hint').innerText = '✅ 系統就緒，點擊麥克風啟動連續翻譯';
@@ -680,6 +794,8 @@
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
+            channelCount: 1,
+            sampleRate: 16000,
             echoCancellation: true,
             noiseSuppression: true,
             autoGainControl: true
@@ -697,6 +813,8 @@
           }
         }
 
+        fetch('https://generativelanguage.googleapis.com/', { method: 'HEAD', mode: 'no-cors' }).catch(() => {});
+
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
         if (audioContext.state === 'suspended') {
           await audioContext.resume();
@@ -706,8 +824,10 @@
         analyser.fftSize = 256;
         source.connect(analyser);
 
+        const now = Date.now();
         dynamicThreshold = 14;
-        lastQuietCheckTime = Date.now();
+        lastQuietCheckTime = now;
+        lastEffectiveActivityTime = now;
         isContinuousActive = true;
 
         document.getElementById('mic-btn').className = 'relative bg-red-600 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-red-900/40 pulse-effect';
@@ -722,7 +842,7 @@
       }
     }
 
-    function stopContinuousMode() {
+    function stopContinuousMode(isAutoSleep = false) {
       isContinuousActive = false;
       if (vadRafId) {
         cancelAnimationFrame(vadRafId);
@@ -748,7 +868,9 @@
       updateVolumeBars(0);
       document.getElementById('mic-btn').className = 'relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all w-20 h-20 rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40';
       document.getElementById('mic-icon').className = 'fa-solid fa-microphone text-2xl text-white';
-      document.getElementById('status-hint').innerText = '點擊麥克風啟動連續雙向翻譯';
+      document.getElementById('status-hint').innerText = isAutoSleep
+        ? '💤 已閒置 15 分鐘自動休眠，點擊麥克風即可喚醒'
+        : '點擊麥克風啟動連續雙向翻譯';
     }
 
     function startNewSegmentRecorder() {
@@ -759,7 +881,7 @@
       speechStartTime = 0;
       lastVoiceTime = 0;
 
-      const recOptions = { audioBitsPerSecond: 48000 };
+      const recOptions = { audioBitsPerSecond: 32000 };
       if (detectedMimeType) {
         recOptions.mimeType = detectedMimeType;
       }
@@ -775,13 +897,13 @@
       const cleanMime = ((rec.mimeType || detectedMimeType || 'audio/mp4').split(';')[0]).trim();
 
       rec.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) {
+        if (!isTtsSpeaking && e.data && e.data.size > 0) {
           segmentChunks.push(e.data);
         }
       };
 
-      rec.onstop = () => {
-        const hadSpeech = hasDetectedSpeech;
+      rec.onstop = async () => {
+        const hadSpeech = hasDetectedSpeech && !isTtsSpeaking;
         const spokeDuration = lastVoiceTime - speechStartTime;
         const chunksCopy = [...segmentChunks];
 
@@ -791,16 +913,14 @@
 
         if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && chunksCopy.length > 0) {
           const blob = new Blob(chunksCopy, { type: cleanMime });
-          if (blob.size >= 500) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              const resultStr = String(reader.result || '');
-              const base64Audio = resultStr.includes(',') ? resultStr.split(',')[1] : '';
+          if (blob.size >= 450) {
+            try {
+              const buffer = await blob.arrayBuffer();
+              const base64Audio = await arrayBufferToBase64(buffer);
               if (base64Audio && base64Audio.length > 80) {
                 processDirectGemini({ base64Audio, mimeType: cleanMime });
               }
-            };
-            reader.readAsDataURL(blob);
+            } catch (e) {}
           }
         }
       };
@@ -813,6 +933,22 @@
     function monitorVoiceActivity() {
       if (!isContinuousActive || !analyser) return;
 
+      const now = Date.now();
+
+      // 15 分鐘無有效對話自動休眠保護
+      if (now - lastEffectiveActivityTime >= IDLE_SLEEP_MS) {
+        showToast('💤 連續 15 分鐘無對話，已自動暫停麥克風休眠');
+        stopContinuousMode(true);
+        return;
+      }
+
+      // 語音朗讀播放中，暫停音量觸發避免收進自己的聲音
+      if (isTtsSpeaking) {
+        updateVolumeBars(0);
+        vadRafId = requestAnimationFrame(monitorVoiceActivity);
+        return;
+      }
+
       const dataArray = new Uint8Array(analyser.frequencyBinCount);
       analyser.getByteFrequencyData(dataArray);
 
@@ -822,8 +958,6 @@
       }
       const avgVolume = sum / dataArray.length;
       updateVolumeBars(avgVolume);
-
-      const now = Date.now();
 
       if (!hasDetectedSpeech) {
         if (avgVolume < dynamicThreshold) {
@@ -877,33 +1011,6 @@
       b3.className = vol > (dynamicThreshold + 10) ? 'w-1.5 h-6 bg-red-500 rounded-full transition-all duration-75' : idleClass;
     }
 
-    async function getActiveCandidateModels(apiKey) {
-      if (cachedModels && cachedModels.length > 0) return cachedModels;
-      const defaults = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
-      try {
-        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-          headers: { 'x-goog-api-key': apiKey }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const available = (data.models || [])
-            .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
-            .map(m => m.name.replace(/^models\//, ''))
-            .filter(n => /gemini/i.test(n) && !/2\.5|image|tts|embedding|aqa|robotics/i.test(n));
-          const prioritized = [
-            ...available.filter(n => /3\.5-flash(?!-lite)/i.test(n)),
-            ...available.filter(n => /3\.5-flash-lite/i.test(n)),
-            ...available.filter(n => /flash/i.test(n))
-          ];
-          const merged = [...new Set([...prioritized, ...defaults])];
-          cachedModels = merged;
-          return cachedModels;
-        }
-      } catch (e) {}
-      cachedModels = defaults;
-      return defaults;
-    }
-
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
     async function processDirectGemini({ base64Audio, mimeType, textInput }) {
@@ -917,24 +1024,28 @@
 
       const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
 
+      const historyBlock = recentContextHistory.length > 0
+        ? `\n【近期對話參考（僅供語境補全，勿重複翻譯）】\n` +
+          recentContextHistory.map(h => `- ${h.role === 'passenger' ? '旅客' : '站務'}：${h.original} => ${h.translated}`).join('\n')
+        : '';
+
       const langDirective = lockedTargetLang !== 'auto'
         ? `【已鎖定雙向語系：${lockedTargetLang} ⇄ 台灣繁體中文】只需判斷說話者講的是「${lockedTargetLang}（role=passenger，original寫${lockedTargetLang}原文，translated譯成台灣繁體中文）」還是「台灣繁體中文（role=staff，original寫繁體中文原文，translated譯成${lockedTargetLang}；若目標語言非英文，句中車站與景點必須在後面括號加註英文標準名）」！`
         : `目前旅客外語為「${lastPassengerLang}」，自動判斷外語或繁體中文並雙向直譯（若目標語言非英文，句中車站與景點必須在後面括號加註英文標準名）。`;
 
       const userParts = textInput
-        ? [{ text: `車站：${currentStation}。${langDirective}\n內容：${textInput}` }]
+        ? [{ text: `目前服務車站：${currentStation}。${langDirective}${historyBlock}\n請翻譯以下內容：${textInput}` }]
         : [
-            { text: `車站：${currentStation}。${langDirective}（注意辨識英文 "How to get to Jiufen" = 請問如何去九份；任何問路句型必翻，不可 ignore）` },
+            { text: `目前服務車站：${currentStation}。${langDirective}${historyBlock}\n（注意辨識英文 "How to get to Jiufen" = 請問如何去九份；任何問路句型必翻，不可 ignore）` },
             { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
           ];
 
-      const candidateModels = await getActiveCandidateModels(apiKey);
       let parsed = null;
       let lastErrMsg = '';
       let lastStatusCode = 0;
 
       for (let round = 1; round <= 2; round++) {
-        for (const model of candidateModels.slice(0, 3)) {
+        for (const model of DIRECT_MODELS) {
           try {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
             const genConfig = {
@@ -943,11 +1054,9 @@
             };
             if (/3\.5/.test(model)) {
               genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
-            } else if (/2\.5/.test(model)) {
-              genConfig.thinkingConfig = { thinkingBudget: 0 };
             }
 
-            const res = await fetch(url, {
+            const res = await fetchWithTimeout(url, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -958,7 +1067,7 @@
                 contents: [{ role: 'user', parts: userParts }],
                 generationConfig: genConfig
               })
-            });
+            }, API_TIMEOUT_MS);
 
             const data = await res.json();
             if (res.ok && data.candidates && data.candidates[0]) {
@@ -969,26 +1078,31 @@
               lastStatusCode = res.status;
               lastErrMsg = data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`;
               if (res.status === 503 || res.status === 429) {
-                await sleep(100);
+                await sleep(80);
               }
             }
           } catch (err) {
-            lastErrMsg = err.message;
+            if (err && err.name === 'AbortError') {
+              lastStatusCode = 408;
+              lastErrMsg = '連線逾時（超過 6 秒）';
+            } else {
+              lastErrMsg = err.message;
+            }
           }
         }
         if (parsed) break;
         if (lastStatusCode === 503 || lastStatusCode === 429) {
-          await sleep(250);
+          await sleep(200);
         } else {
           break;
         }
       }
 
       if (!parsed) {
-        if (lastStatusCode === 503 || lastStatusCode === 429) {
+        if (lastStatusCode === 503 || lastStatusCode === 429 || lastStatusCode === 408) {
           const el = document.getElementById(msgId);
           if (el) el.remove();
-          showToast('⏳ 雲端瞬時忙碌，請再說一次即可');
+          showToast(lastStatusCode === 408 ? '⏱️ 網路訊號瞬斷逾時，請再說一次' : '⏳ 雲端瞬時忙碌，請再說一次即可');
           scrollToBottom(true);
         } else {
           updateCard(msgId, 'error', textInput || '語音處理失敗', `失敗原因：${lastErrMsg}`, '錯誤');
@@ -1003,6 +1117,17 @@
         return;
       }
 
+      // 更新有效活動時間與最近 2 句語境記憶
+      lastEffectiveActivityTime = Date.now();
+      recentContextHistory.push({
+        role: parsed.role,
+        original: parsed.original,
+        translated: parsed.translated
+      });
+      if (recentContextHistory.length > 2) {
+        recentContextHistory = recentContextHistory.slice(-2);
+      }
+
       if (parsed.role === 'passenger') {
         if (lockedTargetLang !== 'auto') {
           lastPassengerLang = lockedTargetLang;
@@ -1012,28 +1137,32 @@
       }
 
       const displayLang = lockedTargetLang !== 'auto' ? lockedTargetLang : (parsed.detected_lang || lastPassengerLang);
+      const targetSpokenLangLabel = parsed.role === 'passenger' ? 'zh-TW' : lastPassengerLang;
+      const bcp47Lang = resolveBcp47Lang(targetSpokenLangLabel, parsed.translated);
 
       updateCard(
         msgId,
         parsed.role,
         parsed.original || textInput || '',
         parsed.translated,
-        parsed.role === 'passenger' ? `${displayLang} ⇄ 中文` : `中文 ⇄ ${lastPassengerLang}`
+        parsed.role === 'passenger' ? `${displayLang} ⇄ 中文` : `中文 ⇄ ${lastPassengerLang}`,
+        bcp47Lang
       );
     }
 
-    function appendCard(id, role, original, translated, badgeText) {
+    function appendCard(id, role, original, translated, badgeText, targetLang = 'en-US') {
       const chatList = document.getElementById('chat-list');
       const wrap = document.createElement('div');
       wrap.id = id;
       chatList.appendChild(wrap);
-      updateCard(id, role, original, translated, badgeText);
+      updateCard(id, role, original, translated, badgeText, targetLang);
       scrollToBottom(true);
     }
 
-    function renderCardHtml(role, original, translated, badgeText) {
+    function renderCardHtml(id, role, original, translated, badgeText) {
       const isPassenger = role === 'passenger';
       const isError = role === 'error';
+      const isPending = role === 'pending';
       const isLight = currentTheme === 'light';
 
       const metaTextClass = isLight ? 'text-slate-500' : 'text-slate-400';
@@ -1080,6 +1209,18 @@
         }
       }
 
+      const ttsBtnClass = isLight
+        ? 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold flex items-center gap-1 transition-all'
+        : 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-900/70 hover:bg-slate-900 text-slate-200 border border-white/15 font-semibold flex items-center gap-1 transition-all';
+
+      const speakButtonHtml = (!isError && !isPending)
+        ? `<div class="mt-2 flex justify-end">
+             <button type="button" id="tts-btn-${id}" onclick="speakCardTranslation('${id}')" title="免費語音朗讀譯文" class="${ttsBtnClass}">
+               <i class="fa-solid fa-volume-high"></i> <span>朗讀</span>
+             </button>
+           </div>`
+        : '';
+
       return `
         <div class="text-[11px] ${metaTextClass} px-1 flex items-center gap-1.5">
           ${isPassenger
@@ -1092,11 +1233,12 @@
           <div class="${dividerClass} ${transTextClass}">
             ${escapeHtml(translated)}
           </div>
+          ${speakButtonHtml}
         </div>
       `;
     }
 
-    function updateCard(id, role, original, translated, badgeText) {
+    function updateCard(id, role, original, translated, badgeText, targetLang = 'en-US') {
       const wrap = document.getElementById(id);
       if (!wrap) return;
 
@@ -1106,7 +1248,8 @@
       wrap.dataset.original = original;
       wrap.dataset.translated = translated;
       wrap.dataset.badge = badgeText;
-      wrap.innerHTML = renderCardHtml(role, original, translated, badgeText);
+      wrap.dataset.targetLang = targetLang;
+      wrap.innerHTML = renderCardHtml(id, role, original, translated, badgeText);
 
       scrollToBottom(true);
     }
@@ -1117,6 +1260,7 @@
       Array.from(chatList.children).forEach(wrap => {
         if (!wrap.dataset || !wrap.dataset.role) return;
         wrap.innerHTML = renderCardHtml(
+          wrap.id,
           wrap.dataset.role,
           wrap.dataset.original,
           wrap.dataset.translated,
@@ -1126,11 +1270,16 @@
     }
 
     function clearChat() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      finishTtsPlayback();
+      recentContextHistory = [];
       const titleClass = currentTheme === 'light' ? 'font-bold text-slate-700 text-sm' : 'font-medium text-slate-300 text-sm';
       document.getElementById('chat-list').innerHTML = `
         <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-10 space-y-2">
           <div class="text-4xl opacity-40"><i class="fa-solid fa-comments"></i></div>
-          <p id="empty-title" class="${titleClass}">對話已清除</p>
+          <p id="empty-title" class="${titleClass}">對話與語境記憶已清除</p>
           <p class="text-xs opacity-75">啟動麥克風後即可連續雙向翻譯，最新翻譯永遠停留在最下方</p>
         </div>
       `;
