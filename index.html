@@ -3,8 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
   <title>台北捷運服務站 - 連續自動雙向翻譯</title>
   <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -24,10 +22,7 @@
       animation: pulse-ring 1.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
     }
     html, body {
-      width: 100%;
       height: 100dvh;
-      margin: 0;
-      padding: 0;
       overflow: hidden;
       -webkit-tap-highlight-color: transparent;
     }
@@ -43,78 +38,78 @@
     }
   </style>
 </head>
-<body id="app-body" class="bg-slate-900 text-slate-100 flex flex-col w-full h-[100dvh] overflow-hidden transition-colors duration-200">
+<body id="app-body" class="bg-slate-900 text-slate-100 flex flex-col h-[100dvh] overflow-hidden transition-colors duration-200">
 
-  <!-- 頂部狀態列（手機／平板全螢幕自適應） -->
-  <header id="app-header" class="w-full bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-1.5 shrink-0 z-40 backdrop-blur-md transition-colors duration-200">
+  <!-- 頂部狀態列（高屏佔比緊湊版） -->
+  <header id="app-header" class="bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 shrink-0 z-40 backdrop-blur-md transition-colors duration-200">
     <!-- 第一排：完整站名 ＋ 精簡動作鈕 -->
     <div class="flex items-center justify-between gap-1.5 min-w-0">
-      <div class="flex items-center gap-1.5 min-w-0 flex-1">
-        <span class="text-red-500 text-sm sm:text-base shrink-0"><i class="fa-solid fa-location-dot"></i></span>
-        <button id="station-title-btn" type="button" onclick="startInlineStationEdit()" title="點擊直接修改車站名稱" class="group flex items-center gap-1.5 text-left min-w-0 flex-1 py-0.5 px-1 -ml-0.5 rounded-lg hover:bg-slate-800/60 transition-colors">
-          <h1 id="station-title" class="font-bold text-sm sm:text-lg leading-tight truncate">台北捷運服務站</h1>
-          <i class="fa-solid fa-pen text-[10px] sm:text-xs opacity-60 group-hover:text-sky-400 shrink-0"></i>
+      <div class="flex items-center gap-1 min-w-0 flex-1">
+        <span class="text-red-500 text-sm shrink-0"><i class="fa-solid fa-location-dot"></i></span>
+        <button id="station-title-btn" type="button" onclick="startInlineStationEdit()" title="點擊直接修改車站名稱" class="group flex items-center gap-1 text-left min-w-0 flex-1 py-0.5 px-1 -ml-0.5 rounded-lg hover:bg-slate-800/60 transition-colors">
+          <h1 id="station-title" class="font-bold text-sm sm:text-base leading-tight truncate">台北捷運服務站</h1>
+          <i class="fa-solid fa-pen text-[10px] opacity-60 group-hover:text-sky-400 shrink-0"></i>
         </button>
-        <input type="text" id="inline-station-input" placeholder="輸入車站名稱..." onblur="finishInlineStationEdit()" onkeydown="handleInlineStationKey(event)" class="hidden w-full bg-slate-950 border border-sky-500 rounded-lg px-2 py-0.5 text-sm sm:text-base font-bold text-slate-100 focus:outline-none">
+        <input type="text" id="inline-station-input" placeholder="輸入車站名稱..." onblur="finishInlineStationEdit()" onkeydown="handleInlineStationKey(event)" class="hidden w-full bg-slate-950 border border-sky-500 rounded-lg px-2 py-0.5 text-sm font-bold text-slate-100 focus:outline-none">
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="toggleFocusDisplay()" id="focus-btn" title="切換平板大字全螢幕展示模式" class="text-[11px] sm:text-xs bg-slate-800 text-amber-300 border border-slate-700 px-2.5 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1 font-semibold">
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="toggleFocusDisplay()" id="focus-btn" title="切換大字全螢幕展示模式" class="text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1 font-semibold">
           <i id="focus-icon" class="fa-solid fa-expand"></i>
-          <span id="focus-label">大字全螢幕</span>
+          <span id="focus-label">大字</span>
         </button>
-        <button type="button" onclick="clearChat()" id="clear-btn" class="text-[11px] sm:text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all">
+        <button type="button" onclick="clearChat()" id="clear-btn" class="text-[11px] bg-slate-800 text-slate-300 px-2 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all">
           清除
         </button>
-        <button type="button" onclick="toggleMoreTools()" id="more-tools-btn" title="展開更多工具（淺色模式、詞庫、文字輸入）" class="text-[11px] sm:text-xs bg-slate-800 text-sky-400 px-2.5 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all flex items-center gap-1">
+        <button type="button" onclick="toggleMoreTools()" id="more-tools-btn" title="展開更多工具（淺色模式、詞庫、文字輸入）" class="text-[11px] bg-slate-800 text-sky-400 px-2 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all flex items-center gap-1">
           <i class="fa-solid fa-sliders"></i>
           <i id="more-chevron" class="fa-solid fa-chevron-down text-[9px]"></i>
         </button>
       </div>
     </div>
 
-    <!-- 可收合次要工具抽屜 -->
+    <!-- 可收合次要工具抽屜（預設收合節省螢幕高度） -->
     <div id="more-tools-drawer" class="hidden flex items-center justify-between gap-1.5 mt-1.5 pt-1.5 border-t border-slate-800/80">
-      <button type="button" onclick="toggleTheme()" id="theme-toggle-btn" class="flex-1 justify-center text-[11px] sm:text-xs bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1.5 rounded-lg active:scale-95 transition-all flex items-center gap-1">
+      <button type="button" onclick="toggleTheme()" id="theme-toggle-btn" class="flex-1 justify-center text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1">
         <i id="theme-icon" class="fa-solid fa-sun"></i>
         <span id="theme-label">淺色模式</span>
       </button>
-      <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" class="flex-1 justify-center text-[11px] sm:text-xs text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-1.5 rounded-lg active:scale-95 transition-all flex items-center gap-1">
+      <button type="button" onclick="syncGlossaryCSV(true)" id="glossary-badge" class="flex-1 justify-center text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1">
         <i class="fa-solid fa-book"></i> 詞庫
       </button>
-      <button type="button" onclick="toggleTextInput()" id="text-toggle-btn" class="flex-1 justify-center text-[11px] sm:text-xs bg-slate-800 text-sky-400 px-2 py-1.5 rounded-lg border border-slate-700 active:scale-95 transition-all flex items-center gap-1">
+      <button type="button" onclick="toggleTextInput()" id="text-toggle-btn" class="flex-1 justify-center text-[11px] bg-slate-800 text-sky-400 px-2 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all flex items-center gap-1">
         <i class="fa-solid fa-keyboard"></i> 手動文字
       </button>
     </div>
 
-    <!-- 第二排：單行緊湊雙語快速切換列 -->
-    <div id="lang-bar" class="flex items-center gap-1 sm:gap-2 mt-1.5 bg-slate-800/80 p-0.5 sm:p-1 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200">
-      <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2.5 py-1 rounded-md font-bold bg-amber-500 text-slate-950 shrink-0 transition-all text-[11px] sm:text-xs leading-none">
+    <!-- 第二排：單行緊湊雙語快速切換列（大字展示模式下自動收合） -->
+    <div id="lang-bar" class="flex items-center gap-1 mt-1.5 bg-slate-800/80 p-0.5 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200">
+      <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2 py-1 rounded-md font-bold bg-amber-500 text-slate-950 shrink-0 transition-all text-[11px] leading-none">
         自動 Auto
       </button>
-      <button type="button" onclick="setTargetLang('英文')" id="lang-btn-en" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] sm:text-xs leading-none">
+      <button type="button" onclick="setTargetLang('英文')" id="lang-btn-en" class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] leading-none">
         英文 EN
       </button>
-      <button type="button" onclick="setTargetLang('日文')" id="lang-btn-ja" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] sm:text-xs leading-none">
+      <button type="button" onclick="setTargetLang('日文')" id="lang-btn-ja" class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] leading-none">
         日文 日本語
       </button>
-      <button type="button" onclick="setTargetLang('韓文')" id="lang-btn-ko" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] sm:text-xs leading-none">
+      <button type="button" onclick="setTargetLang('韓文')" id="lang-btn-ko" class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] leading-none">
         韓文 한국어
       </button>
-      <button type="button" onclick="setTargetLang('印尼文')" id="lang-btn-id" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] sm:text-xs leading-none">
+      <button type="button" onclick="setTargetLang('印尼文')" id="lang-btn-id" class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] leading-none">
         印尼 ID
       </button>
-      <button type="button" onclick="setTargetLang('泰文')" id="lang-btn-th" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] sm:text-xs leading-none">
+      <button type="button" onclick="setTargetLang('泰文')" id="lang-btn-th" class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] leading-none">
         泰文 ไทย
       </button>
-      <button type="button" onclick="setTargetLang('越南文')" id="lang-btn-vi" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] sm:text-xs leading-none">
+      <button type="button" onclick="setTargetLang('越南文')" id="lang-btn-vi" class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] leading-none">
         越南 VI
       </button>
     </div>
   </header>
 
   <!-- 頂部訊息橫幅 -->
-  <div id="toast-banner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg bg-slate-800 border border-sky-500/60 text-slate-100 text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-2">
+  <div id="toast-banner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-800 border border-sky-500/60 text-slate-100 text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-2">
     <span id="toast-text" class="leading-relaxed"></span>
     <button type="button" onclick="document.getElementById('toast-banner').classList.add('hidden')" class="opacity-70 hover:opacity-100 shrink-0 px-1">✕</button>
   </div>
@@ -151,32 +146,32 @@
     </div>
   </div>
 
-  <!-- 對話雙語大字顯示區（全寬自適應） -->
-  <main id="chat-box" class="w-full flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 pt-2.5 pb-2 transition-colors duration-200">
-    <div id="chat-list" class="w-full min-h-full flex flex-col justify-end space-y-3 sm:space-y-4">
-      <div id="empty-hint" class="text-center text-xs sm:text-sm text-slate-500 my-auto py-8 space-y-2">
-        <div class="text-4xl sm:text-5xl opacity-40"><i class="fa-solid fa-comments"></i></div>
-        <p id="empty-title" class="font-medium text-slate-300 text-sm sm:text-base">極速高精準雙向翻譯已就緒</p>
-        <p class="text-xs sm:text-sm opacity-75">若使用平板電腦，建議直接以平板瀏覽器開啟或點擊右上角「大字全螢幕」</p>
+  <!-- 對話雙語大字顯示區（最大化可視高度） -->
+  <main id="chat-box" class="flex-1 min-h-0 overflow-y-auto px-3 pt-2.5 pb-2 transition-colors duration-200">
+    <div id="chat-list" class="min-h-full flex flex-col justify-end space-y-3">
+      <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-8 space-y-2">
+        <div class="text-4xl opacity-40"><i class="fa-solid fa-comments"></i></div>
+        <p id="empty-title" class="font-medium text-slate-300 text-sm">極速高精準雙向翻譯已就緒</p>
+        <p class="text-xs opacity-75">點擊右上角「大字」可隱藏語言列，放大翻譯顯示空間</p>
       </div>
     </div>
   </main>
 
   <!-- 底部緊湊型控制區 -->
-  <footer id="app-footer" class="w-full bg-slate-900/95 border-t border-slate-800 px-3 sm:px-6 pt-2 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200">
-    <div id="manual-input-box" class="max-w-2xl mx-auto mb-2 hidden">
+  <footer id="app-footer" class="bg-slate-900/95 border-t border-slate-800 px-3 pt-2 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200">
+    <div id="manual-input-box" class="max-w-md mx-auto mb-2 hidden">
       <div class="flex gap-2">
         <input type="text" id="manual-text" onkeydown="if(event.key==='Enter') sendManualText()" placeholder="輸入中文或外語直接翻譯..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
-        <button type="button" onclick="sendManualText()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white shrink-0">翻譯</button>
+        <button type="button" onclick="sendManualText()" class="bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shrink-0">翻譯</button>
       </div>
     </div>
 
-    <div class="max-w-2xl mx-auto flex items-center justify-center relative">
-      <button type="button" id="settings-btn" onclick="toggleSetupMask()" title="設定車站、金鑰與雲端詞庫" class="absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border border-slate-700/60 transition-colors">
-        <i class="fa-solid fa-cog text-sm sm:text-base"></i>
+    <div class="max-w-md mx-auto flex items-center justify-center relative">
+      <button type="button" id="settings-btn" onclick="toggleSetupMask()" title="設定車站、金鑰與雲端詞庫" class="absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-10 h-10 rounded-full flex items-center justify-center border border-slate-700/60 transition-colors">
+        <i class="fa-solid fa-cog text-sm"></i>
       </button>
 
-      <button type="button" id="mic-btn" onclick="toggleContinuousMode()" class="relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40" style="width: 3.75rem; height: 3.75rem;">
+      <button type="button" id="mic-btn" onclick="toggleContinuousMode()" class="relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all w-15 h-15 rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40" style="width: 3.75rem; height: 3.75rem;">
         <i id="mic-icon" class="fa-solid fa-microphone text-xl text-white"></i>
       </button>
 
@@ -186,7 +181,7 @@
         <span id="bar-3" class="w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75"></span>
       </div>
     </div>
-    <div id="status-hint" class="text-center text-[11px] sm:text-xs font-semibold text-slate-400 mt-1">
+    <div id="status-hint" class="text-center text-[11px] font-semibold text-slate-400 mt-1">
       點擊麥克風啟動連續雙向翻譯
     </div>
   </footer>
@@ -279,23 +274,12 @@
         if (langBar) langBar.classList.add('hidden');
         if (drawer) drawer.classList.add('hidden');
         if (icon) icon.className = 'fa-solid fa-compress';
-        if (label) label.innerText = '標準模式';
-        try {
-          const docEl = document.documentElement;
-          if (!document.fullscreenElement && docEl.requestFullscreen) {
-            docEl.requestFullscreen().catch(() => {});
-          }
-        } catch (e) {}
-        showToast('🔍 已切換為「大字全螢幕模式」（支援平板寬螢幕大字展示）');
+        if (label) label.innerText = '標準';
+        showToast('🔍 已切換為「大字展示模式」（譯文字體加大、畫面空間最大化）');
       } else {
         if (langBar) langBar.classList.remove('hidden');
         if (icon) icon.className = 'fa-solid fa-expand';
-        if (label) label.innerText = '大字全螢幕';
-        try {
-          if (document.fullscreenElement && document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
-          }
-        } catch (e) {}
+        if (label) label.innerText = '大字';
         showToast('📱 已恢復標準操作模式');
       }
       refreshExistingCardsTheme();
@@ -401,12 +385,12 @@
       if (!btn) return;
       if (speaking) {
         btn.innerHTML = '<i class="fa-solid fa-stop"></i> <span>停止</span>';
-        btn.className = 'text-[11px] sm:text-xs px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold flex items-center gap-1 transition-all';
+        btn.className = 'text-[11px] px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold flex items-center gap-1 transition-all';
       } else {
         btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>朗讀</span>';
         btn.className = currentTheme === 'light'
-          ? 'text-[11px] sm:text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold flex items-center gap-1 transition-all'
-          : 'text-[11px] sm:text-xs px-2.5 py-1 rounded-lg bg-slate-900/70 hover:bg-slate-900 text-slate-200 border border-white/15 font-semibold flex items-center gap-1 transition-all';
+          ? 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold flex items-center gap-1 transition-all'
+          : 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-900/70 hover:bg-slate-900 text-slate-200 border border-white/15 font-semibold flex items-center gap-1 transition-all';
       }
     }
 
@@ -432,37 +416,37 @@
       const statusHint = document.getElementById('status-hint');
 
       if (isLight) {
-        body.className = 'bg-slate-100 text-slate-900 flex flex-col w-full h-[100dvh] overflow-hidden transition-colors duration-200';
-        header.className = 'w-full bg-white/95 border-b border-slate-200 px-3 sm:px-5 py-1.5 shrink-0 z-40 backdrop-blur-md transition-colors duration-200 shadow-sm';
-        footer.className = 'w-full bg-white/95 border-t border-slate-200 px-3 sm:px-6 pt-2 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200';
-        langBar.className = `flex items-center gap-1 sm:gap-2 mt-1.5 bg-slate-100 p-0.5 sm:p-1 rounded-lg border border-slate-200 overflow-x-auto no-scrollbar transition-colors duration-200 ${isFocusDisplay ? 'hidden' : ''}`;
+        body.className = 'bg-slate-100 text-slate-900 flex flex-col h-[100dvh] overflow-hidden transition-colors duration-200';
+        header.className = 'bg-white/95 border-b border-slate-200 px-3 py-1.5 shrink-0 z-40 backdrop-blur-md transition-colors duration-200 shadow-sm';
+        footer.className = 'bg-white/95 border-t border-slate-200 px-3 pt-2 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200';
+        langBar.className = `flex items-center gap-1 mt-1.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200 overflow-x-auto no-scrollbar transition-colors duration-200 ${isFocusDisplay ? 'hidden' : ''}`;
         if (drawer) drawer.className = `${drawer.classList.contains('hidden') ? 'hidden ' : ''}flex items-center justify-between gap-1.5 mt-1.5 pt-1.5 border-t border-slate-200`;
         if (themeIcon) themeIcon.className = 'fa-solid fa-moon';
         if (themeLabel) themeLabel.innerText = '深色模式';
-        if (themeBtn) themeBtn.className = 'flex-1 justify-center text-[11px] sm:text-xs bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1.5 rounded-lg active:scale-95 transition-all flex items-center gap-1';
-        if (textBtn) textBtn.className = 'flex-1 justify-center text-[11px] sm:text-xs bg-sky-50 text-sky-700 px-2 py-1.5 rounded-lg border border-sky-200 active:scale-95 transition-all flex items-center gap-1 font-semibold';
-        if (focusBtn) focusBtn.className = 'text-[11px] sm:text-xs bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1 font-bold';
-        if (clearBtn) clearBtn.className = 'text-[11px] sm:text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-300 active:scale-95 transition-all font-semibold';
-        if (moreBtn) moreBtn.className = 'text-[11px] sm:text-xs bg-sky-50 text-sky-700 px-2.5 py-1 rounded-lg border border-sky-200 active:scale-95 transition-all flex items-center gap-1';
-        if (settingsBtn) settingsBtn.className = 'absolute left-2 bg-slate-100 text-slate-600 hover:text-slate-900 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border border-slate-300 transition-colors';
-        if (emptyTitle) emptyTitle.className = 'font-bold text-slate-700 text-sm sm:text-base';
-        if (statusHint) statusHint.className = 'text-center text-[11px] sm:text-xs font-semibold text-slate-600 mt-1';
+        if (themeBtn) themeBtn.className = 'flex-1 justify-center text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1';
+        if (textBtn) textBtn.className = 'flex-1 justify-center text-[11px] bg-sky-50 text-sky-700 px-2 py-1 rounded-lg border border-sky-200 active:scale-95 transition-all flex items-center gap-1 font-semibold';
+        if (focusBtn) focusBtn.className = 'text-[11px] bg-amber-100 text-amber-900 border border-amber-300 px-2 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1 font-bold';
+        if (clearBtn) clearBtn.className = 'text-[11px] bg-slate-100 text-slate-700 px-2 py-1 rounded-lg border border-slate-300 active:scale-95 transition-all font-semibold';
+        if (moreBtn) moreBtn.className = 'text-[11px] bg-sky-50 text-sky-700 px-2 py-1 rounded-lg border border-sky-200 active:scale-95 transition-all flex items-center gap-1';
+        if (settingsBtn) settingsBtn.className = 'absolute left-2 bg-slate-100 text-slate-600 hover:text-slate-900 w-10 h-10 rounded-full flex items-center justify-center border border-slate-300 transition-colors';
+        if (emptyTitle) emptyTitle.className = 'font-bold text-slate-700 text-sm';
+        if (statusHint) statusHint.className = 'text-center text-[11px] font-semibold text-slate-600 mt-1';
       } else {
-        body.className = 'bg-slate-900 text-slate-100 flex flex-col w-full h-[100dvh] overflow-hidden transition-colors duration-200';
-        header.className = 'w-full bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-1.5 shrink-0 z-40 backdrop-blur-md transition-colors duration-200';
-        footer.className = 'w-full bg-slate-900/95 border-t border-slate-800 px-3 sm:px-6 pt-2 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200';
-        langBar.className = `flex items-center gap-1 sm:gap-2 mt-1.5 bg-slate-800/80 p-0.5 sm:p-1 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200 ${isFocusDisplay ? 'hidden' : ''}`;
+        body.className = 'bg-slate-900 text-slate-100 flex flex-col h-[100dvh] overflow-hidden transition-colors duration-200';
+        header.className = 'bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 shrink-0 z-40 backdrop-blur-md transition-colors duration-200';
+        footer.className = 'bg-slate-900/95 border-t border-slate-800 px-3 pt-2 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200';
+        langBar.className = `flex items-center gap-1 mt-1.5 bg-slate-800/80 p-0.5 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200 ${isFocusDisplay ? 'hidden' : ''}`;
         if (drawer) drawer.className = `${drawer.classList.contains('hidden') ? 'hidden ' : ''}flex items-center justify-between gap-1.5 mt-1.5 pt-1.5 border-t border-slate-800/80`;
         if (themeIcon) themeIcon.className = 'fa-solid fa-sun';
         if (themeLabel) themeLabel.innerText = '淺色模式';
-        if (themeBtn) themeBtn.className = 'flex-1 justify-center text-[11px] sm:text-xs bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1.5 rounded-lg active:scale-95 transition-all flex items-center gap-1';
-        if (textBtn) textBtn.className = 'flex-1 justify-center text-[11px] sm:text-xs bg-slate-800 text-sky-400 px-2 py-1.5 rounded-lg border border-slate-700 active:scale-95 transition-all flex items-center gap-1';
-        if (focusBtn) focusBtn.className = 'text-[11px] sm:text-xs bg-slate-800 text-amber-300 border border-slate-700 px-2.5 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1 font-semibold';
-        if (clearBtn) clearBtn.className = 'text-[11px] sm:text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all';
-        if (moreBtn) moreBtn.className = 'text-[11px] sm:text-xs bg-slate-800 text-sky-400 px-2.5 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all flex items-center gap-1';
-        if (settingsBtn) settingsBtn.className = 'absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border border-slate-700/60 transition-colors';
-        if (emptyTitle) emptyTitle.className = 'font-medium text-slate-300 text-sm sm:text-base';
-        if (statusHint) statusHint.className = 'text-center text-[11px] sm:text-xs font-semibold text-slate-400 mt-1';
+        if (themeBtn) themeBtn.className = 'flex-1 justify-center text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1';
+        if (textBtn) textBtn.className = 'flex-1 justify-center text-[11px] bg-slate-800 text-sky-400 px-2 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all flex items-center gap-1';
+        if (focusBtn) focusBtn.className = 'text-[11px] bg-slate-800 text-amber-300 border border-slate-700 px-2 py-1 rounded-lg active:scale-95 transition-all flex items-center gap-1 font-semibold';
+        if (clearBtn) clearBtn.className = 'text-[11px] bg-slate-800 text-slate-300 px-2 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all';
+        if (moreBtn) moreBtn.className = 'text-[11px] bg-slate-800 text-sky-400 px-2 py-1 rounded-lg border border-slate-700 active:scale-95 transition-all flex items-center gap-1';
+        if (settingsBtn) settingsBtn.className = 'absolute left-2 bg-slate-800 text-slate-400 hover:text-white w-10 h-10 rounded-full flex items-center justify-center border border-slate-700/60 transition-colors';
+        if (emptyTitle) emptyTitle.className = 'font-medium text-slate-300 text-sm';
+        if (statusHint) statusHint.className = 'text-center text-[11px] font-semibold text-slate-400 mt-1';
       }
 
       refreshLangButtonsStyle();
@@ -477,10 +461,10 @@
 
     function refreshLangButtonsStyle() {
       const isLight = currentTheme === 'light';
-      const activeClass = 'px-2.5 py-1 rounded-md font-bold bg-amber-500 text-slate-950 shrink-0 transition-all text-[11px] sm:text-xs leading-none shadow-sm';
+      const activeClass = 'px-2 py-1 rounded-md font-bold bg-amber-500 text-slate-950 shrink-0 transition-all text-[11px] leading-none shadow-sm';
       const inactiveClass = isLight
-        ? 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-950 shrink-0 transition-all text-[11px] sm:text-xs leading-none'
-        : 'px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] sm:text-xs leading-none';
+        ? 'px-2 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-950 shrink-0 transition-all text-[11px] leading-none'
+        : 'px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white shrink-0 transition-all text-[11px] leading-none';
 
       const map = {
         'auto': 'lang-btn-auto',
@@ -530,8 +514,8 @@
       btn.classList.add('hidden');
       input.classList.remove('hidden');
       input.className = currentTheme === 'light'
-        ? 'w-full bg-slate-100 border border-sky-500 rounded-lg px-2 py-0.5 text-sm sm:text-base font-bold text-slate-900 focus:outline-none'
-        : 'w-full bg-slate-950 border border-sky-500 rounded-lg px-2 py-0.5 text-sm sm:text-base font-bold text-slate-100 focus:outline-none';
+        ? 'w-full bg-slate-100 border border-sky-500 rounded-lg px-2 py-0.5 text-sm font-bold text-slate-900 focus:outline-none'
+        : 'w-full bg-slate-950 border border-sky-500 rounded-lg px-2 py-0.5 text-sm font-bold text-slate-100 focus:outline-none';
       input.value = currentName;
       input.focus();
       input.select();
@@ -594,8 +578,8 @@
       const textEl = document.getElementById('toast-text');
       if (!banner || !textEl) return;
       banner.className = currentTheme === 'light'
-        ? 'fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg bg-slate-900 border border-sky-500 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-2'
-        : 'fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg bg-slate-800 border border-sky-500/60 text-slate-100 text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-2';
+        ? 'fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-900 border border-sky-500 text-white text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-2'
+        : 'fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-800 border border-sky-500/60 text-slate-100 text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-2';
       textEl.innerText = msg;
       banner.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
@@ -926,4 +910,433 @@
       }
 
       if (activeStream) {
-        activeStream.get
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+
+      updateVolumeBars(0);
+      document.getElementById('mic-btn').className = 'relative bg-sky-600 hover:bg-sky-500 active:scale-95 transition-all rounded-full flex items-center justify-center shadow-lg shadow-sky-900/40';
+      document.getElementById('mic-icon').className = 'fa-solid fa-microphone text-xl text-white';
+      document.getElementById('status-hint').innerText = isAutoSleep
+        ? '💤 已閒置 15 分鐘自動休眠，點擊麥克風即可喚醒'
+        : '點擊麥克風啟動連續雙向翻譯';
+    }
+
+    function startNewSegmentRecorder() {
+      if (!isContinuousActive || !activeStream) return;
+
+      segmentChunks = [];
+      hasDetectedSpeech = false;
+      speechStartTime = 0;
+      lastVoiceTime = 0;
+
+      const recOptions = { audioBitsPerSecond: 32000 };
+      if (detectedMimeType) {
+        recOptions.mimeType = detectedMimeType;
+      }
+
+      let rec;
+      try {
+        rec = new MediaRecorder(activeStream, recOptions);
+      } catch (e) {
+        rec = detectedMimeType
+          ? new MediaRecorder(activeStream, { mimeType: detectedMimeType })
+          : new MediaRecorder(activeStream);
+      }
+      const cleanMime = ((rec.mimeType || detectedMimeType || 'audio/mp4').split(';')[0]).trim();
+
+      rec.ondataavailable = (e) => {
+        if (!isTtsSpeaking && e.data && e.data.size > 0) {
+          segmentChunks.push(e.data);
+        }
+      };
+
+      rec.onstop = async () => {
+        const hadSpeech = hasDetectedSpeech && !isTtsSpeaking;
+        const spokeDuration = lastVoiceTime - speechStartTime;
+        const chunksCopy = [...segmentChunks];
+
+        if (isContinuousActive) {
+          startNewSegmentRecorder();
+        }
+
+        if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && chunksCopy.length > 0) {
+          const blob = new Blob(chunksCopy, { type: cleanMime });
+          if (blob.size >= 450) {
+            try {
+              const buffer = await blob.arrayBuffer();
+              const base64Audio = await arrayBufferToBase64(buffer);
+              if (base64Audio && base64Audio.length > 80) {
+                processDirectGemini({ base64Audio, mimeType: cleanMime });
+              }
+            } catch (e) {}
+          }
+        }
+      };
+
+      currentRecorder = rec;
+      isSegmentRecording = true;
+      rec.start();
+    }
+
+    function monitorVoiceActivity() {
+      if (!isContinuousActive || !analyser) return;
+
+      const now = Date.now();
+
+      if (now - lastEffectiveActivityTime >= IDLE_SLEEP_MS) {
+        showToast('💤 連續 15 分鐘無對話，已自動暫停麥克風休眠');
+        stopContinuousMode(true);
+        return;
+      }
+
+      if (isTtsSpeaking) {
+        updateVolumeBars(0);
+        vadRafId = requestAnimationFrame(monitorVoiceActivity);
+        return;
+      }
+
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(dataArray);
+
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        sum += dataArray[i];
+      }
+      const avgVolume = sum / dataArray.length;
+      updateVolumeBars(avgVolume);
+
+      if (!hasDetectedSpeech) {
+        if (avgVolume < dynamicThreshold) {
+          const target = Math.max(12, Math.min(22, avgVolume + 5));
+          dynamicThreshold = dynamicThreshold * 0.92 + target * 0.08;
+          lastQuietCheckTime = now;
+        } else if (now - lastQuietCheckTime > 3500) {
+          dynamicThreshold = 15;
+          lastQuietCheckTime = now;
+        }
+      }
+
+      if (avgVolume > dynamicThreshold) {
+        if (!hasDetectedSpeech) {
+          hasDetectedSpeech = true;
+          speechStartTime = now;
+          document.getElementById('status-hint').innerText = '🎙️ 偵測到說話中...';
+        }
+        lastVoiceTime = now;
+      }
+
+      if (hasDetectedSpeech && isSegmentRecording && currentRecorder) {
+        const silenceElapsed = now - lastVoiceTime;
+        const totalElapsed = now - speechStartTime;
+        const requiredSilence = totalElapsed >= LONG_SPEECH_THRESHOLD_MS ? LONG_SILENCE_MS : SHORT_SILENCE_MS;
+
+        if (silenceElapsed >= requiredSilence || totalElapsed >= MAX_SEGMENT_MS) {
+          isSegmentRecording = false;
+          document.getElementById('status-hint').innerText = '🟢 連續監聽中... 請直接說話（講完停頓自動翻譯）';
+          try {
+            currentRecorder.stop();
+          } catch (e) {}
+        }
+      }
+
+      vadRafId = requestAnimationFrame(monitorVoiceActivity);
+    }
+
+    function updateVolumeBars(vol) {
+      const b1 = document.getElementById('bar-1');
+      const b2 = document.getElementById('bar-2');
+      const b3 = document.getElementById('bar-3');
+      if (!b1) return;
+
+      const idleClass = currentTheme === 'light'
+        ? 'w-1.5 h-2 bg-slate-300 rounded-full transition-all duration-75'
+        : 'w-1.5 h-2 bg-slate-700 rounded-full transition-all duration-75';
+
+      b1.className = vol > (dynamicThreshold * 0.65) ? 'w-1.5 h-2.5 bg-emerald-500 rounded-full transition-all duration-75' : idleClass;
+      b2.className = vol > dynamicThreshold ? 'w-1.5 h-4 bg-amber-500 rounded-full transition-all duration-75' : idleClass;
+      b3.className = vol > (dynamicThreshold + 10) ? 'w-1.5 h-5 bg-red-500 rounded-full transition-all duration-75' : idleClass;
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function processDirectGemini({ base64Audio, mimeType, textInput }) {
+      const apiKey = (safeGetStorage('GEMINI_DIRECT_KEY') || '').trim();
+      const currentStation = safeGetStorage('MRT_STATION') || '台北捷運服務站';
+      const emptyHint = document.getElementById('empty-hint');
+      if (emptyHint) emptyHint.remove();
+
+      const msgId = 'msg-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      appendCard(msgId, 'pending', textInput || '🎙️ 極速辨識中...', '請稍候...', '處理中');
+
+      const fullPrompt = BASE_SYSTEM_PROMPT + dynamicGlossaryPrompt + JSON_FOOTER_PROMPT;
+
+      const historyBlock = recentContextHistory.length > 0
+        ? `\n【近期對話參考（僅供語境補全，勿重複翻譯）】\n` +
+          recentContextHistory.map(h => `- ${h.role === 'passenger' ? '旅客' : '站務'}：${h.original} => ${h.translated}`).join('\n')
+        : '';
+
+      const langDirective = lockedTargetLang !== 'auto'
+        ? `【已鎖定雙向語系：${lockedTargetLang} ⇄ 台灣繁體中文】只需判斷說話者講的是「${lockedTargetLang}（role=passenger，original寫${lockedTargetLang}原文，translated譯成台灣繁體中文）」還是「台灣繁體中文（role=staff，original寫繁體中文原文，translated譯成${lockedTargetLang}；若目標語言非英文，句中車站與景點必須在後面括號加註英文標準名）」！`
+        : `目前旅客外語為「${lastPassengerLang}」，自動判斷外語或繁體中文並雙向直譯（若目標語言非英文，句中車站與景點必須在後面括號加註英文標準名）。`;
+
+      const userParts = textInput
+        ? [{ text: `目前服務車站：${currentStation}。${langDirective}${historyBlock}\n請翻譯以下內容：${textInput}` }]
+        : [
+            { text: `目前服務車站：${currentStation}。${langDirective}${historyBlock}\n（注意辨識英文 "How to get to Jiufen" = 請問如何去九份；任何問路句型必翻，不可 ignore）` },
+            { inlineData: { mimeType: mimeType || 'audio/mp4', data: base64Audio } }
+          ];
+
+      let parsed = null;
+      let lastErrMsg = '';
+      let lastStatusCode = 0;
+
+      for (let round = 1; round <= 2; round++) {
+        for (const model of DIRECT_MODELS) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+            const genConfig = {
+              temperature: 0.0,
+              responseMimeType: 'application/json'
+            };
+            if (/3\.5/.test(model)) {
+              genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+            }
+
+            const res = await fetchWithTimeout(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: fullPrompt }] },
+                contents: [{ role: 'user', parts: userParts }],
+                generationConfig: genConfig
+              })
+            }, API_TIMEOUT_MS);
+
+            const data = await res.json();
+            if (res.ok && data.candidates && data.candidates[0]) {
+              const raw = data.candidates[0].content.parts[0].text.trim();
+              parsed = JSON.parse(raw);
+              break;
+            } else {
+              lastStatusCode = res.status;
+              lastErrMsg = data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`;
+              if (res.status === 503 || res.status === 429) {
+                await sleep(80);
+              }
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              lastStatusCode = 408;
+              lastErrMsg = '連線逾時（超過 6 秒）';
+            } else {
+              lastErrMsg = err.message;
+            }
+          }
+        }
+        if (parsed) break;
+        if (lastStatusCode === 503 || lastStatusCode === 429) {
+          await sleep(200);
+        } else {
+          break;
+        }
+      }
+
+      if (!parsed) {
+        if (lastStatusCode === 503 || lastStatusCode === 429 || lastStatusCode === 408) {
+          const el = document.getElementById(msgId);
+          if (el) el.remove();
+          showToast(lastStatusCode === 408 ? '⏱️ 網路訊號瞬斷逾時，請再說一次' : '⏳ 雲端瞬時忙碌，請再說一次即可');
+          scrollToBottom(true);
+        } else {
+          updateCard(msgId, 'error', textInput || '語音處理失敗', `失敗原因：${lastErrMsg}`, '錯誤');
+        }
+        return;
+      }
+
+      if (parsed.role === 'ignore' || !parsed.translated || !parsed.original) {
+        const el = document.getElementById(msgId);
+        if (el) el.remove();
+        scrollToBottom(true);
+        return;
+      }
+
+      lastEffectiveActivityTime = Date.now();
+      recentContextHistory.push({
+        role: parsed.role,
+        original: parsed.original,
+        translated: parsed.translated
+      });
+      if (recentContextHistory.length > 2) {
+        recentContextHistory = recentContextHistory.slice(-2);
+      }
+
+      if (parsed.role === 'passenger') {
+        if (lockedTargetLang !== 'auto') {
+          lastPassengerLang = lockedTargetLang;
+        } else if (parsed.detected_lang) {
+          lastPassengerLang = parsed.detected_lang;
+        }
+      }
+
+      const displayLang = lockedTargetLang !== 'auto' ? lockedTargetLang : (parsed.detected_lang || lastPassengerLang);
+      const targetSpokenLangLabel = parsed.role === 'passenger' ? 'zh-TW' : lastPassengerLang;
+      const bcp47Lang = resolveBcp47Lang(targetSpokenLangLabel, parsed.translated);
+
+      updateCard(
+        msgId,
+        parsed.role,
+        parsed.original || textInput || '',
+        parsed.translated,
+        parsed.role === 'passenger' ? `${displayLang} ⇄ 中文` : `中文 ⇄ ${lastPassengerLang}`,
+        bcp47Lang
+      );
+    }
+
+    function appendCard(id, role, original, translated, badgeText, targetLang = 'en-US') {
+      const chatList = document.getElementById('chat-list');
+      const wrap = document.createElement('div');
+      wrap.id = id;
+      chatList.appendChild(wrap);
+      updateCard(id, role, original, translated, badgeText, targetLang);
+      scrollToBottom(true);
+    }
+
+    function renderCardHtml(id, role, original, translated, badgeText) {
+      const isPassenger = role === 'passenger';
+      const isError = role === 'error';
+      const isPending = role === 'pending';
+      const isLight = currentTheme === 'light';
+
+      const metaTextClass = isLight ? 'text-slate-500' : 'text-slate-400';
+      const passengerBadgeClass = isLight
+        ? 'bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded font-bold'
+        : 'bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold';
+      const staffBadgeClass = isLight
+        ? 'bg-sky-100 text-sky-800 border border-sky-300 px-2 py-0.5 rounded font-bold'
+        : 'bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded font-bold';
+
+      const translatedSizeClass = isFocusDisplay ? 'text-2xl leading-snug' : 'text-xl leading-snug';
+      const origSizeClass = isFocusDisplay ? 'text-base leading-snug' : 'text-sm leading-snug';
+
+      let bubbleClass = '';
+      let origTextClass = '';
+      let dividerClass = '';
+      let transTextClass = '';
+
+      if (isError) {
+        bubbleClass = 'bg-red-950/90 border border-red-700 text-red-200';
+        origTextClass = 'text-red-200 font-medium mb-1 leading-snug text-sm';
+        dividerClass = 'border-t border-red-700/50 pt-1.5 text-lg font-bold leading-snug';
+        transTextClass = 'text-red-100';
+      } else if (isLight) {
+        if (isPassenger) {
+          bubbleClass = 'bg-white text-slate-900 rounded-tl-none border border-slate-200 shadow-sm';
+          origTextClass = `${origSizeClass} text-slate-600 font-medium mb-1`;
+          dividerClass = `border-t border-slate-200 pt-1.5 ${translatedSizeClass} font-bold`;
+          transTextClass = 'text-sky-700';
+        } else {
+          bubbleClass = 'bg-sky-600 text-white rounded-tr-none border border-sky-500 shadow-sm';
+          origTextClass = `${origSizeClass} text-sky-100 font-medium mb-1`;
+          dividerClass = `border-t border-white/25 pt-1.5 ${translatedSizeClass} font-bold`;
+          transTextClass = 'text-amber-200';
+        }
+      } else {
+        if (isPassenger) {
+          bubbleClass = 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/60 shadow-md';
+          origTextClass = `${origSizeClass} text-slate-200/90 font-medium mb-1`;
+          dividerClass = `border-t border-white/10 pt-1.5 ${translatedSizeClass} font-bold`;
+          transTextClass = 'text-sky-300';
+        } else {
+          bubbleClass = 'bg-sky-800/90 text-white rounded-tr-none border border-sky-600/50 shadow-md';
+          origTextClass = `${origSizeClass} text-slate-200/90 font-medium mb-1`;
+          dividerClass = `border-t border-white/10 pt-1.5 ${translatedSizeClass} font-bold`;
+          transTextClass = 'text-amber-200';
+        }
+      }
+
+      const ttsBtnClass = isLight
+        ? 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold flex items-center gap-1 transition-all'
+        : 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-900/70 hover:bg-slate-900 text-slate-200 border border-white/15 font-semibold flex items-center gap-1 transition-all';
+
+      const speakButtonHtml = (!isError && !isPending)
+        ? `<div class="mt-2 flex justify-end">
+             <button type="button" id="tts-btn-${id}" onclick="speakCardTranslation('${id}')" title="免費語音朗讀譯文" class="${ttsBtnClass}">
+               <i class="fa-solid fa-volume-high"></i> <span>朗讀</span>
+             </button>
+           </div>`
+        : '';
+
+      return `
+        <div class="text-[11px] ${metaTextClass} px-1 flex items-center gap-1.5">
+          ${isPassenger
+            ? `<span class="${passengerBadgeClass}">${escapeHtml(badgeText)}</span> <span>旅客發言</span>`
+            : `<span class="${staffBadgeClass}">${escapeHtml(badgeText)}</span> <span>捷運服務</span>`
+          }
+        </div>
+        <div class="${isFocusDisplay ? 'max-w-[96%]' : 'max-w-[92%]'} rounded-2xl px-3.5 py-2.5 ${bubbleClass}">
+          <div class="${origTextClass}">${escapeHtml(original)}</div>
+          <div class="${dividerClass} ${transTextClass}">
+            ${escapeHtml(translated)}
+          </div>
+          ${speakButtonHtml}
+        </div>
+      `;
+    }
+
+    function updateCard(id, role, original, translated, badgeText, targetLang = 'en-US') {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+
+      const isPassenger = role === 'passenger';
+      wrap.className = `flex flex-col ${isPassenger ? 'items-start' : 'items-end'} w-full space-y-1`;
+      wrap.dataset.role = role;
+      wrap.dataset.original = original;
+      wrap.dataset.translated = translated;
+      wrap.dataset.badge = badgeText;
+      wrap.dataset.targetLang = targetLang;
+      wrap.innerHTML = renderCardHtml(id, role, original, translated, badgeText);
+
+      scrollToBottom(true);
+    }
+
+    function refreshExistingCardsTheme() {
+      const chatList = document.getElementById('chat-list');
+      if (!chatList) return;
+      Array.from(chatList.children).forEach(wrap => {
+        if (!wrap.dataset || !wrap.dataset.role) return;
+        wrap.innerHTML = renderCardHtml(
+          wrap.id,
+          wrap.dataset.role,
+          wrap.dataset.original,
+          wrap.dataset.translated,
+          wrap.dataset.badge
+        );
+      });
+    }
+
+    function clearChat() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      finishTtsPlayback();
+      recentContextHistory = [];
+      const titleClass = currentTheme === 'light' ? 'font-bold text-slate-700 text-sm' : 'font-medium text-slate-300 text-sm';
+      document.getElementById('chat-list').innerHTML = `
+        <div id="empty-hint" class="text-center text-xs text-slate-500 my-auto py-8 space-y-2">
+          <div class="text-4xl opacity-40"><i class="fa-solid fa-comments"></i></div>
+          <p id="empty-title" class="${titleClass}">對話與語境記憶已清除</p>
+          <p class="text-xs opacity-75">啟動麥克風後即可連續雙向翻譯，最新翻譯永遠停留在最下方</p>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
