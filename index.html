@@ -42,7 +42,6 @@
       scrollbar-width: none;
     }
 
-    /* ========== 手機橫向極簡優化（右側窄型控制欄） ========== */
     /* ========== 手機橫向極簡優化（右側窄型控制欄 + 保留語言列與功能鍵） ========== */
     @media (orientation: landscape) and (max-height: 550px) {
       #app-header {
@@ -52,7 +51,6 @@
         padding-bottom: 0.3rem !important;
         padding-right: calc(88px + env(safe-area-inset-right)) !important;
       }
-      /* 橫向時保留單行超薄語言列，即使大字全螢幕也不隱藏 */
       #lang-bar {
         display: flex !important;
         margin-top: 0.25rem !important;
@@ -63,7 +61,6 @@
         padding: 0.2rem 0.5rem !important;
         font-size: 11px !important;
       }
-      /* 更多工具抽屜（淺色模式、詞庫、手動文字）橫向保持單排不擠壓 */
       #more-tools-drawer {
         margin-top: 0.25rem !important;
         padding-top: 0.25rem !important;
@@ -126,7 +123,6 @@
         text-align: center !important;
         max-width: 72px !important;
       }
-      /* 修正手動文字輸入框不卡進右側窄欄 */
       #manual-input-box {
         position: fixed !important;
         bottom: 0.5rem !important;
@@ -188,7 +184,7 @@
       </button>
     </div>
 
-    <!-- 第二排：單行緊湊雙語快速切換列 -->
+    <!-- 第二排：單行緊湊雙語快速切換列（常駐顯示） -->
     <div id="lang-bar" class="flex items-center gap-1 sm:gap-2 mt-1.5 bg-slate-800/80 p-0.5 sm:p-1 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200">
       <button type="button" onclick="setTargetLang('auto')" id="lang-btn-auto" class="px-2.5 py-1 rounded-md font-bold bg-amber-500 text-slate-950 shrink-0 transition-all text-[11px] sm:text-xs leading-none">
         自動 Auto
@@ -377,7 +373,7 @@
       const label = document.getElementById('focus-label');
 
       if (isFocusDisplay) {
-        if (langBar) langBar.classList.add('hidden');
+        if (langBar) langBar.classList.remove('hidden');
         if (drawer) drawer.classList.add('hidden');
         if (icon) icon.className = 'fa-solid fa-compress';
         if (label) label.innerText = '標準模式';
@@ -387,7 +383,7 @@
             docEl.requestFullscreen().catch(() => {});
           }
         } catch (e) {}
-        showToast('🔍 已切換為「大字全螢幕模式」（支援平板寬螢幕大字展示）');
+        showToast('🔍 已切換為「大字全螢幕模式」（保留多國語言切換列）');
       } else {
         if (langBar) langBar.classList.remove('hidden');
         if (icon) icon.className = 'fa-solid fa-expand';
@@ -536,7 +532,7 @@
         body.className = 'bg-slate-100 text-slate-900 flex flex-col w-full h-[100dvh] overflow-hidden transition-colors duration-200';
         header.className = 'w-full bg-white/95 border-b border-slate-200 px-3 sm:px-5 py-1.5 shrink-0 z-40 backdrop-blur-md transition-colors duration-200 shadow-sm';
         footer.className = 'w-full bg-white/95 border-t border-slate-200 px-3 sm:px-6 pt-2 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200';
-        langBar.className = `flex items-center gap-1 sm:gap-2 mt-1.5 bg-slate-100 p-0.5 sm:p-1 rounded-lg border border-slate-200 overflow-x-auto no-scrollbar transition-colors duration-200 ${isFocusDisplay ? 'hidden' : ''}`;
+        langBar.className = 'flex items-center gap-1 sm:gap-2 mt-1.5 bg-slate-100 p-0.5 sm:p-1 rounded-lg border border-slate-200 overflow-x-auto no-scrollbar transition-colors duration-200';
         if (drawer) drawer.className = `${drawer.classList.contains('hidden') ? 'hidden ' : ''}flex items-center justify-between gap-1.5 mt-1.5 pt-1.5 border-t border-slate-200`;
         if (themeIcon) themeIcon.className = 'fa-solid fa-moon';
         if (themeLabel) themeLabel.innerText = '深色模式';
@@ -552,7 +548,7 @@
         body.className = 'bg-slate-900 text-slate-100 flex flex-col w-full h-[100dvh] overflow-hidden transition-colors duration-200';
         header.className = 'w-full bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-1.5 shrink-0 z-40 backdrop-blur-md transition-colors duration-200';
         footer.className = 'w-full bg-slate-900/95 border-t border-slate-800 px-3 sm:px-6 pt-2 shrink-0 z-30 backdrop-blur-md safe-bottom transition-colors duration-200';
-        langBar.className = `flex items-center gap-1 sm:gap-2 mt-1.5 bg-slate-800/80 p-0.5 sm:p-1 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200 ${isFocusDisplay ? 'hidden' : ''}`;
+        langBar.className = 'flex items-center gap-1 sm:gap-2 mt-1.5 bg-slate-800/80 p-0.5 sm:p-1 rounded-lg border border-slate-700/60 overflow-x-auto no-scrollbar transition-colors duration-200';
         if (drawer) drawer.className = `${drawer.classList.contains('hidden') ? 'hidden ' : ''}flex items-center justify-between gap-1.5 mt-1.5 pt-1.5 border-t border-slate-800/80`;
         if (themeIcon) themeIcon.className = 'fa-solid fa-sun';
         if (themeLabel) themeLabel.innerText = '淺色模式';
