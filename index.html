@@ -1370,6 +1370,8 @@
         scrollToBottom(true);
         return;
       }
+      // 自動移除重複的括號英文（例如 Taipei Main Station (Taipei Main Station) => Taipei Main Station）
+      parsed.translated = parsed.translated.replace(/\b([A-Za-z0-9\s\-']+?)\s*\(\s*\1\s*\)/gi, '$1').trim();
 
       lastEffectiveActivityTime = Date.now();
       recentContextHistory.push({
