@@ -310,13 +310,15 @@
 
     const JSON_FOOTER_PROMPT = `\n輸出 JSON：{"role":"passenger|staff|ignore","detected_lang":"語言","original":"原文","translated":"譯文"}`;
 
-    const SHORT_SILENCE_MS = 520;
-    const LONG_SILENCE_MS = 780;
+    const SHORT_SILENCE_MS = 550;
+    const LONG_SILENCE_MS = 820;
     const LONG_SPEECH_THRESHOLD_MS = 1500;
-    const MIN_SPEECH_MS = 130;
+    const MIN_SPEECH_MS = 150;
     const MAX_SEGMENT_MS = 14000;
     const API_TIMEOUT_MS = 6000;
     const IDLE_SLEEP_MS = 15 * 60 * 1000;
+    const VAD_INTERVAL_MS = 120;      // 防當機：每 120ms 偵測一次，大幅降低 CPU 負擔
+    const RESTART_DELAY_MS = 250;     // 防當機：重啟錄音器前留出緩衝避免死循環
 
     let currentTheme = 'dark';
     let isFocusDisplay = false;
@@ -331,7 +333,9 @@
     let activeStream = null;
     let audioContext = null;
     let analyser = null;
-    let vadRafId = null;
+    let vadTimerId = null;
+    let restartTimerId = null;
+    let freqDataArray = null;
 
     let currentRecorder = null;
     let isSegmentRecording = false;
@@ -467,7 +471,7 @@
         '西班牙文': 'es-ES',
         '廣東話': 'zh-HK',
         '繁體中文': 'zh-TW',
-        '中文': 'zh-TW'
+        '中文': 'zh-TW',
         'zh-TW': 'zh-TW'
       };
       if (langLabel && map[langLabel]) return map[langLabel];
@@ -478,7 +482,7 @@
       return 'en-US';
     }
 
- function speakCardTranslation(cardId) {
+    function speakCardTranslation(cardId) {
       const wrap = document.getElementById(cardId);
       if (!wrap || !wrap.dataset) return;
 
@@ -500,7 +504,7 @@
       if (!textToSpeak) return;
 
       // 2. 如果是中文語音且「只包含數字與標點（例如 1, 2, 3, 4, 5）」
-      //    強制轉成中文國字唸法（一、二、三、四、五），這樣 iOS 絕對不會再誤用英文唸！
+      //    強制轉成中文國字唸法（一、二、三、四、五），避免 iOS 誤用英文唸！
       const isChineseTarget = /^zh/i.test(targetLang);
       const isOnlyNumbersAndPunct = /^[\d\s,.\-、，。\/]+$/.test(textToSpeak);
       if (isChineseTarget && isOnlyNumbersAndPunct) {
@@ -743,20 +747,15 @@
 
     function scrollToBottom(smooth = true) {
       const chatBox = document.getElementById('chat-box');
-      const chatList = document.getElementById('chat-list');
       if (!chatBox) return;
-      requestAnimationFrame(() => {
+      try {
         chatBox.scrollTo({
           top: chatBox.scrollHeight,
           behavior: smooth ? 'smooth' : 'auto'
         });
-        if (chatList && chatList.lastElementChild) {
-          chatList.lastElementChild.scrollIntoView({
-            behavior: smooth ? 'smooth' : 'auto',
-            block: 'end'
-          });
-        }
-      });
+      } catch (e) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
     }
 
     function showToast(msg) {
@@ -1032,7 +1031,6 @@
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             channelCount: 1,
-            sampleRate: 16000,
             echoCancellation: true,
             noiseSuppression: true,
             autoGainControl: true
@@ -1059,6 +1057,7 @@
         const source = audioContext.createMediaStreamSource(stream);
         analyser = audioContext.createAnalyser();
         analyser.fftSize = 256;
+        freqDataArray = new Uint8Array(analyser.frequencyBinCount);
         source.connect(analyser);
 
         const now = Date.now();
@@ -1072,18 +1071,25 @@
         document.getElementById('status-hint').innerText = '🟢 連續監聽中...';
 
         startNewSegmentRecorder();
-        monitorVoiceActivity();
+
+        // 防當機：改用低頻率定時器，避免手機發燙與記憶體爆滿
+        if (vadTimerId) clearInterval(vadTimerId);
+        vadTimerId = setInterval(monitorVoiceActivity, VAD_INTERVAL_MS);
       } catch (err) {
         stopContinuousMode();
-        showToast('無法啟動麥克風：' + err.message + '（請允許麥克風權限）');
+        showToast('無法啟動麥克風：' + err.message + '（請確認已允許麥克風權限）');
       }
     }
 
     function stopContinuousMode(isAutoSleep = false) {
       isContinuousActive = false;
-      if (vadRafId) {
-        cancelAnimationFrame(vadRafId);
-        vadRafId = null;
+      if (vadTimerId) {
+        clearInterval(vadTimerId);
+        vadTimerId = null;
+      }
+      if (restartTimerId) {
+        clearTimeout(restartTimerId);
+        restartTimerId = null;
       }
 
       if (currentRecorder && isSegmentRecording) {
@@ -1096,6 +1102,8 @@
         try { audioContext.close(); } catch (e) {}
         audioContext = null;
       }
+      analyser = null;
+      freqDataArray = null;
 
       if (activeStream) {
         activeStream.getTracks().forEach(t => t.stop());
@@ -1111,7 +1119,7 @@
     }
 
     function startNewSegmentRecorder() {
-      if (!isContinuousActive || !activeStream) return;
+      if (!isContinuousActive || !activeStream || isSegmentRecording) return;
 
       segmentChunks = [];
       hasDetectedSpeech = false;
@@ -1127,9 +1135,13 @@
       try {
         rec = new MediaRecorder(activeStream, recOptions);
       } catch (e) {
-        rec = detectedMimeType
-          ? new MediaRecorder(activeStream, { mimeType: detectedMimeType })
-          : new MediaRecorder(activeStream);
+        try {
+          rec = new MediaRecorder(activeStream);
+        } catch (err) {
+          stopContinuousMode();
+          showToast('此瀏覽器不支援錄音格式，請改用 Safari 或 Chrome 開啟');
+          return;
+        }
       }
       const cleanMime = ((rec.mimeType || detectedMimeType || 'audio/mp4').split(';')[0]).trim();
 
@@ -1143,9 +1155,15 @@
         const hadSpeech = hasDetectedSpeech && !isTtsSpeaking;
         const spokeDuration = lastVoiceTime - speechStartTime;
         const chunksCopy = [...segmentChunks];
+        isSegmentRecording = false;
+        currentRecorder = null;
 
+        // 防當機：延遲 250ms 再啟動下一段錄音，避免死循環卡死
         if (isContinuousActive) {
-          startNewSegmentRecorder();
+          if (restartTimerId) clearTimeout(restartTimerId);
+          restartTimerId = setTimeout(() => {
+            if (isContinuousActive) startNewSegmentRecorder();
+          }, RESTART_DELAY_MS);
         }
 
         if (hadSpeech && spokeDuration >= MIN_SPEECH_MS && chunksCopy.length > 0) {
@@ -1164,11 +1182,16 @@
 
       currentRecorder = rec;
       isSegmentRecording = true;
-      rec.start();
+      try {
+        rec.start();
+      } catch (e) {
+        isSegmentRecording = false;
+        currentRecorder = null;
+      }
     }
 
     function monitorVoiceActivity() {
-      if (!isContinuousActive || !analyser) return;
+      if (!isContinuousActive || !analyser || !freqDataArray) return;
 
       const now = Date.now();
 
@@ -1180,18 +1203,16 @@
 
       if (isTtsSpeaking) {
         updateVolumeBars(0);
-        vadRafId = requestAnimationFrame(monitorVoiceActivity);
         return;
       }
 
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
-      analyser.getByteFrequencyData(dataArray);
+      analyser.getByteFrequencyData(freqDataArray);
 
       let sum = 0;
-      for (let i = 0; i < dataArray.length; i++) {
-        sum += dataArray[i];
+      for (let i = 0; i < freqDataArray.length; i++) {
+        sum += freqDataArray[i];
       }
-      const avgVolume = sum / dataArray.length;
+      const avgVolume = sum / freqDataArray.length;
       updateVolumeBars(avgVolume);
 
       if (!hasDetectedSpeech) {
@@ -1227,8 +1248,6 @@
           } catch (e) {}
         }
       }
-
-      vadRafId = requestAnimationFrame(monitorVoiceActivity);
     }
 
     function updateVolumeBars(vol) {
