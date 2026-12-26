@@ -478,7 +478,7 @@
       return 'en-US';
     }
 
-    function speakCardTranslation(cardId) {
+ function speakCardTranslation(cardId) {
       const wrap = document.getElementById(cardId);
       if (!wrap || !wrap.dataset) return;
 
@@ -487,16 +487,26 @@
         return;
       }
 
+      // 1. 先徹底清空之前的朗讀佇列，避免重複或疊加唸出好幾句
+      window.speechSynthesis.cancel();
+
       if (isTtsSpeaking && activeSpeakingCardId === cardId) {
-        window.speechSynthesis.cancel();
         finishTtsPlayback();
         return;
       }
 
-      window.speechSynthesis.cancel();
-      const textToSpeak = (wrap.dataset.translated || '').trim();
-      const targetLang = wrap.dataset.targetLang || 'en-US';
+      let textToSpeak = (wrap.dataset.translated || '').trim();
+      const targetLang = (wrap.dataset.targetLang || 'en-US').trim();
       if (!textToSpeak) return;
+
+      // 2. 如果是中文語音且「只包含數字與標點（例如 1, 2, 3, 4, 5）」
+      //    強制轉成中文國字唸法（一、二、三、四、五），這樣 iOS 絕對不會再誤用英文唸！
+      const isChineseTarget = /^zh/i.test(targetLang);
+      const isOnlyNumbersAndPunct = /^[\d\s,.\-、，。\/]+$/.test(textToSpeak);
+      if (isChineseTarget && isOnlyNumbersAndPunct) {
+        const digitMap = { '0':'零', '1':'一', '2':'二', '3':'三', '4':'四', '5':'五', '6':'六', '7':'七', '8':'八', '9':'九' };
+        textToSpeak = textToSpeak.replace(/\d/g, d => digitMap[d] || d);
+      }
 
       isTtsSpeaking = true;
       activeSpeakingCardId = cardId;
@@ -508,17 +518,26 @@
       }
 
       const utter = new SpeechSynthesisUtterance(textToSpeak);
-      utter.lang = targetLang;
+      utter.lang = isChineseTarget ? 'zh-TW' : targetLang;
       utter.rate = 0.96;
 
-      // 主動從系統語音庫尋找最符合的語音（解決跨裝置中文/日文無聲問題）
+      // 3. 精準比對台灣國語語音包（相容 iPhone Safari 的 Mei-Jia 與 Android）
       const voices = window.speechSynthesis.getVoices() || [];
       if (voices.length > 0) {
-        const langPrefix = targetLang.split('-')[0].toLowerCase();
-        const exactMatch = voices.find(v => v.lang.replace('_', '-').toLowerCase() === targetLang.toLowerCase());
-        const prefixMatch = voices.find(v => v.lang.toLowerCase().startsWith(langPrefix));
-        if (exactMatch || prefixMatch) {
-          utter.voice = exactMatch || prefixMatch;
+        const normTarget = targetLang.replace('_', '-').toLowerCase();
+        const langPrefix = normTarget.split('-')[0];
+        let matched = voices.find(v => v.lang.replace('_', '-').toLowerCase() === normTarget);
+        if (!matched && isChineseTarget) {
+          matched = voices.find(v => /zh[-_](tw|hant)|cmn[-_]hant/i.test(v.lang))
+                 || voices.find(v => /mei-jia|taiwan|台灣/i.test(v.name))
+                 || voices.find(v => /zh[-_](hk|cn)|cmn/i.test(v.lang));
+        }
+        if (!matched) {
+          matched = voices.find(v => v.lang.toLowerCase().startsWith(langPrefix));
+        }
+        if (matched) {
+          utter.voice = matched;
+          utter.lang = matched.lang;
         }
       }
 
@@ -529,11 +548,9 @@
       };
       utter.onend = onDone;
       utter.onerror = () => {
-        showToast(`語音播放失敗（可能缺少 ${targetLang} 語音包）`);
         onDone();
       };
 
-      // 直接同步呼叫，避免 iPhone Safari 阻擋語音播放
       window.speechSynthesis.speak(utter);
     }
 
